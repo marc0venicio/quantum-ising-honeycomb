@@ -1,0 +1,66 @@
+# Reproducible environments for the qih framework.
+#
+#   docker compose build                  # build the image once (only `qih` declares it)
+#   docker compose run --rm tests         # pytest (the success criterion, PRD Sec. 19)
+#   docker compose run --rm qih <args>    # the CLI, e.g. `... qih saddle-point --Omega 1`
+#   docker compose run --rm figures       # regenerate every figure into results/
+#   docker compose up jupyter             # notebooks at http://localhost:8888 (token: qih)
+#
+# All services share the single image `qih:0.1.0` and bind-mount the working
+# tree, so edits on the host take effect without rebuilding.  Only the `qih`
+# service declares `build:`; the others reuse the resulting image, which keeps
+# `docker compose build` to exactly one build.
+
+x-runtime: &runtime
+  image: qih:0.1.0
+  working_dir: /workspace
+  volumes:
+    - ./src:/workspace/src
+    - ./tests:/workspace/tests
+    - ./scripts:/workspace/scripts
+    - ./notebooks:/workspace/notebooks
+    - ./results:/workspace/results
+  environment:
+    MPLBACKEND: Agg
+    MPLCONFIGDIR: /tmp/matplotlib
+    PYTHONHASHSEED: "0"
+
+services:
+  # The only service that builds the image.  Also the CLI entry point:
+  #   docker compose run --rm qih phase-transition --J 1 --h 0 --output results/
+  qih:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: Dockerfile
+    entrypoint: ["qih"]
+    command: ["--help"]
+
+  # The acceptance criterion of PRD Sec. 19.
+  tests:
+    <<: *runtime
+    entrypoint: ["pytest"]
+    command: ["-q"]
+
+  # Regenerate every result table and figure into ./results.
+  figures:
+    <<: *runtime
+    entrypoint: ["python"]
+    command: ["scripts/generate_all.py", "--output", "results"]
+
+  # JupyterLab for the five reproducible notebooks (PRD Sec. 15).
+  jupyter:
+    <<: *runtime
+    ports:
+      - "8888:8888"
+    environment:
+      MPLBACKEND: module://matplotlib_inline.backend_inline
+      MPLCONFIGDIR: /tmp/matplotlib
+      JUPYTER_TOKEN: qih
+    command:
+      - jupyter
+      - lab
+      - --ip=0.0.0.0
+      - --port=8888
+      - --no-browser
+      - --ServerApp.root_dir=/workspace

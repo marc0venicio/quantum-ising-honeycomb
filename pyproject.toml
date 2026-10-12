@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantum-ising-honeycomb"
+version = "0.1.0"
+description = "Spin-coherent-state path-integral framework for the antiferromagnetic transverse-field Ising model on the honeycomb lattice"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Marcos Almeida" }]
+keywords = [
+    "transverse-field Ising model",
+    "honeycomb lattice",
+    "quantum phase transition",
+    "spin coherent states",
+    "path integral",
+]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+    "sympy>=1.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-cov>=4.1"]
+notebooks = ["jupyterlab>=4.0", "ipykernel>=6.29"]
+
+[project.scripts]
+qih = "qih.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"

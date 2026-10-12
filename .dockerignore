@@ -1,0 +1,13 @@
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ipynb_checkpoints
+.venv
+venv
+*.egg-info
+build
+dist
+results/*
+!results/.gitkeep
