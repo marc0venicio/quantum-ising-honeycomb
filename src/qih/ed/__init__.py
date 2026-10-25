@@ -1,19 +1,37 @@
-"""Placeholder for Exact Diagonalization (deliberately not implemented in v0.1).
+"""Exact Diagonalization of article Eq. (1) on periodic honeycomb clusters.
 
-The architecture reserves this package so that ED can be added without touching
-the existing modules (PRD Secs. 18-19).  See ``README.md`` in this directory for
-the intended interface and the benchmarks it must reproduce.
+Added after v0.1 as the first controlled numerical method of the framework
+(PRD Secs. 18-19 reserved this package).  See ``README.md`` in this directory.
+
+The semiclassical benchmarks the ED results are compared against are still
+available from :func:`benchmarks` (article Eqs. (119)-(122)).
 """
 
 from __future__ import annotations
 
-__all__ = ["NOT_IMPLEMENTED_MESSAGE", "benchmarks"]
-
-NOT_IMPLEMENTED_MESSAGE = (
-    "Exact Diagonalization is out of scope for version 0.1 of this framework "
-    "(PRD Sec. 18).  The semiclassical benchmarks it will be compared against "
-    "are available from qih.ed.benchmarks()."
+from .cluster import SUGGESTED_CLUSTERS, HoneycombCluster
+from .hamiltonian import IsingHamiltonian, bond_energies, spin_configurations
+from .solver import (
+    EDScan,
+    ExactDiagonalization,
+    GroundStateResult,
+    load_ed_scan,
+    scan_transverse_field_ed,
 )
+
+__all__ = [
+    "SUGGESTED_CLUSTERS",
+    "EDScan",
+    "ExactDiagonalization",
+    "GroundStateResult",
+    "HoneycombCluster",
+    "IsingHamiltonian",
+    "benchmarks",
+    "bond_energies",
+    "load_ed_scan",
+    "scan_transverse_field_ed",
+    "spin_configurations",
+]
 
 
 def benchmarks(J: float = 1.0, Omega: float = 1.0, z: int = 3) -> dict[str, float]:

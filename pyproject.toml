@@ -29,6 +29,7 @@ dependencies = [
     "matplotlib>=3.8",
     "pandas>=2.1",
     "sympy>=1.12",
+    "numba>=0.60",
 ]
 
 [project.optional-dependencies]

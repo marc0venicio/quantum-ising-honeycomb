@@ -27,7 +27,8 @@ Layout
 ``qih.spin_wave``       Gaussian excitation branches, Eqs. (46)-(48), (56), (60)-(66)
 ``qih.thermodynamics``  BZ integration and ``f``, ``S``, ``C_V``, Eqs. (83)-(88), (96)-(100)
 ``qih.visualization``   plotting only — never computes physics
-``qih.ed``              reserved for Exact Diagonalization (not implemented in v0.1)
+``qih.ed``              Exact Diagonalization on periodic clusters (Eq. (1) exactly)
+``qih.monte_carlo``     Quantum Monte Carlo, Suzuki-Trotter + Wolff clusters (h = 0)
 """
 
 from __future__ import annotations

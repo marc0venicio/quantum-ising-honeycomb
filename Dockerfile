@@ -11,7 +11,8 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     MPLBACKEND=Agg \
-    MPLCONFIGDIR=/tmp/matplotlib
+    MPLCONFIGDIR=/tmp/matplotlib \
+    NUMBA_CACHE_DIR=/tmp/numba
 
 # Scientific wheels for numpy/scipy/matplotlib are pre-built on manylinux, so no
 # compiler toolchain is needed.  git is kept for provenance inside notebooks.
@@ -39,8 +40,8 @@ RUN pip install --no-deps -e .
 # Non-root user so that files written into the bind-mounted results/ directory
 # stay owned by a predictable uid.  Override with `user:` in compose if needed.
 RUN useradd --create-home --uid 1000 qih \
-    && mkdir -p /workspace/results /tmp/matplotlib \
-    && chown -R qih:qih /workspace /tmp/matplotlib
+    && mkdir -p /workspace/results /tmp/matplotlib /tmp/numba \
+    && chown -R qih:qih /workspace /tmp/matplotlib /tmp/numba
 USER qih
 
 CMD ["qih", "--help"]

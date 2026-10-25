@@ -25,8 +25,13 @@ Reproduce numerically, and make reusable, the analytical results of the article:
    form at `h = 0`, Eqs. (60)–(61);
 4. the honeycomb geometry and its structure factor `γ_k`, Eqs. (50)–(55);
 5. the Brillouin-zone integrals of the one-loop theory, Eqs. (83)–(88);
-6. an architecture ready for Exact Diagonalization without restructuring
-   (`src/qih/ed/`, deliberately not implemented in v0.1).
+6. **Exact Diagonalization** of Eq. (1) on periodic honeycomb clusters up to
+   24 sites (`src/qih/ed/`, added after v0.1), with the finite-cluster
+   counterparts of Eqs. (119)-(122) for direct comparison.
+7. **Quantum Monte Carlo** (Suzuki–Trotter + Wolff clusters, `h = 0`) on
+   periodic clusters up to 288 sites (`src/qih/monte_carlo/`, added after
+   v0.1): Binder-cumulant estimate of `Ω_c` with explicit control of the
+   Trotter, finite-size and statistical errors, validated against ED.
 
 ## 2. Physical model
 
@@ -115,6 +120,10 @@ qih dispersion       --J 1 --h 0 --Omega 1 --output results/ --plot
 qih thermodynamics   --J 1 --h 0 --Omega 1 --t-min 0.05 --t-max 4 \
                      --points 121 --grid-size 128 --output results/ --plot
 qih phase-boundary   --J 1 --output results/ --plot
+qih ed               --J 1 --cluster 2x3 --points 31 --output results/ --plot
+qih qmc              --J 1 --cluster 6x6 --Omega 2 --beta 12 --delta-tau 0.1 --measurements 20000
+qih qmc              --J 1 --cluster 6x6 --omega-min 1.5 --omega-max 2.7 --points 13 \
+                     --workers 5 --output results/ --plot
 ```
 
 Every command accepts `--output` (directory), `--format` (`csv`, `json`, `npz`,
@@ -135,7 +144,9 @@ quantum-ising-honeycomb/
 │   ├── thermodynamics/   BZ integration, F, S, C_V, V_eff   Eqs. (83)-(88), (96)-(100)
 │   ├── io/               result tables with metadata
 │   ├── visualization/    plotting only — no physics
-│   ├── ed/               reserved for Exact Diagonalization (see its README)
+│   ├── ed/               Exact Diagonalization on periodic clusters (see its README)
+│   ├── monte_carlo/      Quantum Monte Carlo, Suzuki-Trotter + Wolff, h = 0 (see its README)
+│   ├── dmrg/, ipeps/     reserved; READMEs with scope and references
 │   └── cli.py
 ├── tests/                pytest suite (the acceptance criterion)
 ├── notebooks/            01..05, reproducible experiments
@@ -181,6 +192,7 @@ docker compose run --rm figures                 # everything, into results/
 python scripts/plot_phase_transition.py --J 1 --h 0 --omega-max 4.5 --points 451 --output results/
 python scripts/plot_dispersion.py       --J 1 --h 0 --Omega 1 --output results/
 python scripts/plot_thermodynamics.py   --J 1 --h 0 --Omega 1 --grid-size 128 --output results/
+python scripts/plot_ed.py               --J 1 --clusters 2x2 2x3 3x3 --points 31 --one-loop --output results/
 ```
 
 Or interactively through the notebooks (`docker compose up jupyter`):
@@ -225,10 +237,23 @@ its first cell; no result depends on hidden global state (PRD Sec. 11.3).
 * the one-loop effective potential `V_eff(θ)` — Eqs. (99)–(100) — whose BZ
   integral the article itself states must be evaluated numerically.
 
-**Deliberately not implemented (PRD Sec. 18):** Exact Diagonalization, DMRG,
-iPEPS, Quantum Monte Carlo. `src/qih/ed/README.md` documents the interface and
-the benchmarks a future ED contribution must reproduce, available
-programmatically from `qih.ed.benchmarks()`.
+**Exact (numerical, beyond the article):** `qih.ed` diagonalises the
+many-body Eq. (1) on periodic clusters (`N = 8, 12, 18, 24`) by Lanczos on a
+matrix-free operator and reports `e_0`, `E_1 - E_0`, `sqrt(<m_s^2>)`, the Binder
+cumulant, `m_x`, `S(k)` and the fidelity susceptibility next to the
+saddle-point benchmarks of Eqs. (119)-(122) (`qih.ed.benchmarks()`). See
+`src/qih/ed/README.md` for the finite-size caveats.
+
+**Stochastic (numerical, beyond the article):** `qih.monte_carlo` simulates
+Eq. (1) at `h = 0` on clusters up to `N = 288` (Suzuki–Trotter image of the
+sublattice-rotated ferromagnet, Wolff clusters, binning/jackknife errors) and
+locates `Ω_c` by Binder-cumulant crossings with `β = 2L`; the Trotter error is
+removed by extrapolation in `Δτ²` (`scripts/plot_qmc_trotter.py`). Validated
+against the exact thermal trace of Eq. (1) on small clusters. See
+`src/qih/monte_carlo/README.md`.
+
+**Not implemented:** DMRG (optional) and iPEPS (future work, references in
+`src/qih/ipeps/README.md`).
 
 ## 10. Scope caveats
 

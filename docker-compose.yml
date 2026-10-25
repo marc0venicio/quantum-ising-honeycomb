@@ -23,6 +23,7 @@ x-runtime: &runtime
   environment:
     MPLBACKEND: Agg
     MPLCONFIGDIR: /tmp/matplotlib
+    NUMBA_CACHE_DIR: /tmp/numba
     PYTHONHASHSEED: "0"
 
 services:

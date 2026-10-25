@@ -9,3 +9,5 @@ dist/
 venv/
 results/*
 !results/.gitkeep
+template_latex_tcc_icomp.zip
+monografia

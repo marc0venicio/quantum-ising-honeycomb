@@ -7,6 +7,8 @@
     qih dispersion      --J 1 --h 0 --Omega 1
     qih thermodynamics  --J 1 --h 0 --Omega 1
     qih phase-boundary  --J 1
+    qih ed              --J 1 --cluster 2x3
+    qih qmc             --J 1 --cluster 6x6 --Omega 2 --beta 12
 
 Every command accepts ``--output`` (directory) and ``--format`` (``csv``,
 ``json``, ``npz``, ``all``, repeatable), plus resolution/range options.  Results
@@ -152,6 +154,46 @@ def build_parser() -> argparse.ArgumentParser:
     pb.add_argument("--points", type=int, default=401)
     _add_output_arguments(pb)
     pb.set_defaults(func=_cmd_phase_boundary)
+
+    # -- ed -----------------------------------------------------------------
+    ed = sub.add_parser(
+        "ed", help="exact diagonalization of Eq. (1) on a periodic honeycomb cluster"
+    )
+    ed.add_argument("--J", type=float, default=1.0)
+    ed.add_argument("--h", type=float, default=0.0)
+    ed.add_argument("--cluster", default="2x3", help="cells per cluster, e.g. 2x3 (N = 12)")
+    ed.add_argument("--Omega", type=float, default=None,
+                    help="single transverse field; omit to sweep")
+    ed.add_argument("--omega-min", type=float, default=0.0)
+    ed.add_argument("--omega-max", type=float, default=4.5)
+    ed.add_argument("--points", type=int, default=31)
+    ed.add_argument("--tol", type=float, default=1e-10, help="Lanczos tolerance")
+    ed.add_argument("--no-fidelity", action="store_true",
+                    help="skip the fidelity susceptibility (two extra diagonalisations per point)")
+    ed.add_argument("--fidelity-delta", type=float, default=1e-3)
+    _add_output_arguments(ed)
+    ed.set_defaults(func=_cmd_ed)
+
+    # -- qmc ----------------------------------------------------------------
+    qmc = sub.add_parser(
+        "qmc", help="quantum Monte Carlo (Suzuki-Trotter + Wolff) of Eq. (1) at h = 0"
+    )
+    qmc.add_argument("--J", type=float, default=1.0)
+    qmc.add_argument("--cluster", default="4x4", help="cells per cluster, e.g. 6x6 (N = 72)")
+    qmc.add_argument("--Omega", type=float, default=None,
+                     help="single transverse field; omit to sweep")
+    qmc.add_argument("--omega-min", type=float, default=1.5)
+    qmc.add_argument("--omega-max", type=float, default=2.7)
+    qmc.add_argument("--points", type=int, default=13)
+    qmc.add_argument("--beta", type=float, default=None,
+                     help="inverse temperature in 1/J (default: 2 L / J)")
+    qmc.add_argument("--delta-tau", type=float, default=0.1, help="Trotter step")
+    qmc.add_argument("--thermalization", type=int, default=1000, help="sweeps discarded")
+    qmc.add_argument("--measurements", type=int, default=10000, help="sweeps measured")
+    qmc.add_argument("--seed", type=int, default=1)
+    qmc.add_argument("--workers", type=int, default=1, help="processes for a sweep (0 = all cores)")
+    _add_output_arguments(qmc)
+    qmc.set_defaults(func=_cmd_qmc)
 
     return parser
 
@@ -432,6 +474,122 @@ def _cmd_phase_boundary(args: argparse.Namespace) -> int:
         from .visualization.phase_diagram import plot_instability_line
 
         fig, _ = plot_instability_line(line)
+        return fig
+
+    _emit(args, table, figure)
+    return 0
+
+
+def _cmd_ed(args: argparse.Namespace) -> int:
+    from .ed import HoneycombCluster, benchmarks, scan_transverse_field_ed
+
+    try:
+        n1, n2 = (int(part) for part in args.cluster.lower().split("x"))
+    except ValueError as exc:
+        raise ValueError(f"--cluster must look like '2x3', got {args.cluster!r}") from exc
+    cluster = HoneycombCluster(n1, n2)
+    print(f"cluster: {cluster.label()}, {cluster.n_bonds} bonds, dim 2^{cluster.n_sites}")
+
+    omegas = None if args.Omega is None else [args.Omega]
+    scan = scan_transverse_field_ed(
+        cluster,
+        J=args.J,
+        h=args.h,
+        omega_values=omegas,
+        omega_min=args.omega_min,
+        omega_max=args.omega_max,
+        points=args.points,
+        tol=args.tol,
+        fidelity_delta=None if args.no_fidelity else args.fidelity_delta,
+        progress=args.Omega is None,
+    )
+    if args.Omega is not None:
+        row = {key: float(value[0]) for key, value in scan.columns().items()}
+        if args.h == 0.0:
+            ref = benchmarks(args.J, args.Omega, 3)
+            row["m_staggered_saddle_point"] = ref["m_staggered"]
+            row["m_transverse_saddle_point"] = ref["m_transverse"]
+            row["gap_gaussian"] = ref["gap"]
+        for key, value in row.items():
+            print(f"{key:>28} : {value}")
+    else:
+        print(f"fidelity peak at Omega/J = {scan.fidelity_peak() / args.J:.6g} "
+              f"(saddle point: {critical_transverse_field(args.J, 3) / args.J:g})")
+
+    table = ResultTable(
+        f"ed_scan_N{cluster.n_sites}",
+        scan.columns(),
+        metadata={"J": scan.J, "h": scan.h, **scan.metadata,
+                  "Omega_c_fidelity_peak": scan.fidelity_peak(),
+                  "Omega_c_saddle_point": critical_transverse_field(args.J, 3)},
+    )
+
+    def figure():
+        from .model import classical_energy
+        from .visualization.ed import plot_ed_summary
+
+        grid = np.linspace(args.omega_min, args.omega_max, 301)
+        sp = [analytic_saddle_point_h0(args.J, float(w), 3) for w in grid]
+        return plot_ed_summary(
+            [scan],
+            omega_grid=grid / args.J,
+            saddle_point_m_s=np.array([s.m_staggered for s in sp]),
+            saddle_point_m_x=np.array([s.m_transverse for s in sp]),
+            saddle_point_gap=np.array([excitation_gap(args.J, float(w), 3) for w in grid]) / args.J,
+            saddle_point_energy=np.array([
+                classical_energy(s.theta_A, s.theta_B, J=args.J, h=0.0, Omega=float(w))
+                for s, w in zip(sp, grid)
+            ]) / args.J,
+            critical_field=critical_transverse_field(args.J, 3) / args.J,
+        )
+
+    _emit(args, table, figure)
+    return 0
+
+
+def _cmd_qmc(args: argparse.Namespace) -> int:
+    from .ed import HoneycombCluster, benchmarks
+    from .monte_carlo import run_qmc, scan_transverse_field_qmc
+
+    try:
+        n1, n2 = (int(part) for part in args.cluster.lower().split("x"))
+    except ValueError as exc:
+        raise ValueError(f"--cluster must look like '6x6', got {args.cluster!r}") from exc
+    cluster = HoneycombCluster(n1, n2)
+    beta = args.beta if args.beta is not None else 2.0 * max(n1, n2) / args.J
+    print(f"cluster: {cluster.label()}, beta J = {beta * args.J:g}, delta_tau = {args.delta_tau:g}")
+
+    if args.Omega is not None:
+        result = run_qmc(
+            cluster, J=args.J, Omega=args.Omega, beta=beta, delta_tau=args.delta_tau,
+            n_thermalization=args.thermalization, n_measurements=args.measurements, seed=args.seed,
+        )
+        print(result.summary())
+        ref = benchmarks(args.J, args.Omega, 3)
+        print(f"saddle point: m_s = {ref['m_staggered']:.6f}, m_x = {ref['m_transverse']:.6f}")
+        row = result.as_dict()
+        table = ResultTable(
+            f"qmc_point_L{n1}x{n2}", {k: [v] for k, v in row.items() if not k.startswith("cluster_")},
+            metadata={k: v for k, v in row.items() if k.startswith("cluster_")},
+        )
+        _emit(args, table, None)
+        return 0
+
+    scan = scan_transverse_field_qmc(
+        cluster, J=args.J, omega_min=args.omega_min, omega_max=args.omega_max, points=args.points,
+        beta=beta, delta_tau=args.delta_tau, n_thermalization=args.thermalization,
+        n_measurements=args.measurements, seed=args.seed,
+        workers=None if args.workers == 0 else args.workers, progress=True,
+    )
+    table = ResultTable(
+        f"qmc_scan_L{n1}x{n2}_dt{args.delta_tau:g}", scan.columns(),
+        metadata={"J": scan.J, **scan.metadata, "Omega_c_saddle_point": critical_transverse_field(args.J, 3)},
+    )
+
+    def figure():
+        from .visualization.qmc import plot_qmc_binder
+
+        fig, _ = plot_qmc_binder([scan], critical_field=critical_transverse_field(args.J, 3) / args.J)
         return fig
 
     _emit(args, table, figure)
