@@ -9,5 +9,9 @@ dist/
 venv/
 results/*
 !results/.gitkeep
+!results/*.json
+!results/qmc_dt005/
+results/qmc_dt005/*
+!results/qmc_dt005/*.json
 template_latex_tcc_icomp.zip
 monografia

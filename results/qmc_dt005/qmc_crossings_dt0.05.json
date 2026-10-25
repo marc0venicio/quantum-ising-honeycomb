@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "created_utc": "2026-10-25T15:10:36+00:00",
+    "qih_version": "0.1.0",
+    "n_rows": 2,
+    "J": 1.0,
+    "delta_tau": 0.05,
+    "beta_per_L": [
+      2.0,
+      2.0,
+      2.0
+    ],
+    "Omega_c_saddle_point": 3.0,
+    "Omega_c_literature": 2.1325
+  },
+  "data": {
+    "L_small": [
+      4,
+      6
+    ],
+    "L_large": [
+      6,
+      8
+    ],
+    "N_small": [
+      32,
+      72
+    ],
+    "N_large": [
+      72,
+      128
+    ],
+    "Omega_cross": [
+      2.142493032916658,
+      2.1487460978856285
+    ],
+    "Omega_cross_err": [
+      0.0035570567065312626,
+      0.00373556698646174
+    ]
+  }
+}
