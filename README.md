@@ -149,7 +149,7 @@ quantum-ising-honeycomb/
 │   ├── dmrg/, ipeps/     reserved; READMEs with scope and references
 │   └── cli.py
 ├── tests/                pytest suite (the acceptance criterion)
-├── notebooks/            01..05, reproducible experiments
+├── notebooks/            01..05 reproducible experiments; 06 symbolic (SymPy) verification
 ├── scripts/              figure/table generation
 └── results/              generated output (git-ignored)
 ```
@@ -204,6 +204,7 @@ Or interactively through the notebooks (`docker compose up jupyter`):
 | `03_honeycomb_brillouin_zone.ipynb` | lattice, sublattices, `δ_i`, BZ, `Γ, K, K', M` |
 | `04_dispersion.ipynb` | `ω_±(k)` along `Γ–K–M–Γ` |
 | `05_thermodynamics.ipynb` | `F(T)`, `S(T)`, `C_V(T)` |
+| `06_verificacao_simbolica.ipynb` | SymPy proofs of the algebraic identities behind Eqs. (14)-(17), (46)-(49), (56)-(66), the Berry overlap, the sublattice rotation and the Trotter couplings (same checks as `tests/test_symbolic_identities.py`) |
 
 Each notebook states its parameters, resolution, range and numerical method in
 its first cell; no result depends on hidden global state (PRD Sec. 11.3).
