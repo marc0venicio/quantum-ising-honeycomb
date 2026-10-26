@@ -1,11 +1,12 @@
-"""Export the data tables used by Chapter 6 of the monograph (V2).
+"""Export the data tables used by Chapter 6 and Appendix D of the monograph (V2).
 
 Reads the JSON result tables in ``results/`` (exact diagonalization, quantum
 Monte Carlo, one-loop effective potential) and writes small CSV files to
 ``monografia/v2/figuras/dados/``, which the pgfplots figures of Chapter 6 read
-directly.  It also prints, to stdout, the comparison tables (saddle point,
-Gaussian correction, ED, QMC) with the discrepancy measures defined in
-Sec. 6.1 of the monograph.
+directly, and the LaTeX tables of Appendix D (raw QMC statistics per point,
+Trotter extrapolations, 1/N fits) to ``monografia/v2/tabelas/``.  It also
+prints, to stdout, the comparison tables (saddle point, Gaussian correction,
+ED, QMC) with the discrepancy measures defined in Sec. 6.1 of the monograph.
 
 The script uses only the Python standard library on purpose: the analytic
 curves above ``Omega = 3.4 J`` (the end of ``effective_potential_scan.json``)
@@ -28,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 OUT = ROOT / "monografia" / "v2" / "figuras" / "dados"
+TAB = ROOT / "monografia" / "v2" / "tabelas"
 
 J = 1.0
 Z = 3
@@ -343,5 +345,167 @@ def main() -> None:
     print(f"\nCSV files written to {OUT}")
 
 
+# ---------------------------------------------------------------------------
+# Appendix D: LaTeX tables
+# ---------------------------------------------------------------------------
+
+
+def pe(v: float, e: float) -> str:
+    """value(err) with the error rounded to two significant digits, pt-BR decimal comma."""
+    if not (e > 0) or math.isnan(v):
+        return f"{v:.4f}".replace(".", ",").replace("-", "$-$")
+    nd = max(0, -math.floor(math.log10(e)) + 1)  # two significant digits of the error
+    if nd > 5:  # keep the tables narrow: one significant digit beyond five decimals
+        nd -= 1
+    ei = round(e * 10**nd)
+    if ei >= 100:
+        nd -= 1
+        ei = round(e * 10**nd)
+    ei = max(ei, 1)
+    return f"{v:.{nd}f}({ei})".replace(".", ",").replace("-", "$-$")
+
+
+def pt(x: float, nd: int = 4) -> str:
+    return f"{x:.{nd}f}".replace(".", ",").replace("-", "$-$")
+
+
+def _table(caption: str, label: str, colspec: str, header: str, rows: list[str], note: str,
+           size: str = "\\scriptsize", colsep: str = "4pt") -> str:
+    body = " \\\\\n".join(rows)
+    return (f"\\begin{{table}}[htbp]\n\\centering\n{size}\n\\caption{{{caption}}}\n\\label{{{label}}}\n"
+            f"\\setlength{{\\tabcolsep}}{{{colsep}}}\n\\begin{{tabular}}{{{colspec}}}\n\\toprule\n{header} \\\\\n\\midrule\n"
+            f"{body} \\\\\n\\bottomrule\n\\end{{tabular}}\n\\\\[2pt] {{\\footnotesize {note}}}\n\\end{{table}}\n")
+
+
+def write_appendix_tables() -> None:
+    TAB.mkdir(parents=True, exist_ok=True)
+    runs = []  # (L, dt, meta, data, file)
+    for L in (4, 6, 8, 10, 12):
+        f = f"qmc_scan_L{L}x{L}_dt0.1.json"
+        d = json.load(open(RESULTS / f))
+        runs.append((L, 0.1, d["metadata"], d["data"], f))
+    for L in (4, 6, 8):
+        f = f"qmc_dt005/qmc_scan_L{L}x{L}_dt0.05.json"
+        d = json.load(open(RESULTS / f))
+        runs.append((L, 0.05, d["metadata"], d["data"], f))
+    runs.sort(key=lambda r: (r[0], -r[1]))
+
+    # --- parameters ----------------------------------------------------------
+    rows = []
+    for L, dt, meta, data, f in runs:
+        rows.append(f"{L} & {meta['cluster_n_sites']} & {pt(meta['beta'], 0)} & {pt(dt, 2)} & {data['n_slices'][0]} & "
+                    f"{meta['n_thermalization']} & {meta['n_measurements']} & {meta['seed']}")
+    tr = json.load(open(RESULTS / "qmc_trotter.json"))
+    tm = tr["metadata"]
+    for dt, M in zip(tr["data"]["delta_tau"], tr["data"]["n_slices"]):
+        rows.append(f"$2 \\times 3$ & {tm['cluster_n_sites']} & {pt(tm['beta'], 0)} & {pt(dt, 3)} & {M} & "
+                    f"{tm['n_thermalization']} & {tm['n_measurements']} & ---")
+    txt = _table(
+        "Execuções do Monte Carlo quântico: tamanho $L$ (aglomerado $L \\times L$ células, $N$ sítios), $\\beta J$, "
+        "$\\dtau$, número de fatias $M$, varreduras de termalização e de medida e semente. "
+        "As execuções $L \\times L$ cobrem 13 valores de $\\Omega/J$ de $1{,}5$ a $2{,}7$ e estão em "
+        "\\texttt{results/qmc\\_scan\\_L$L$x$L$\\_dt0.1.json} e \\texttt{results/qmc\\_dt005/qmc\\_scan\\_L$L$x$L$\\_dt0.05.json}; "
+        "as do aglomerado $2 \\times 3$ são em $\\Omega = 2J$ e estão em \\texttt{results/qmc\\_trotter.json}",
+        "tab:qmc-parametros", "cccccccc",
+        "$L$ & $N$ & $\\beta J$ & $\\dtau$ & $M$ & term. & medidas & semente", rows,
+        "Fonte: elaborada pelo autor a partir dos metadados dos arquivos indicados.", size="\\footnotesize")
+    (TAB / "qmc_parametros.tex").write_text(txt)
+
+    # --- raw statistics ------------------------------------------------------
+    parts = []
+    for L, dt, meta, data, f in runs:
+        tag = f"L{L}-dt{str(dt).replace('.', '')}"
+        desc = f"$L = {L}$ ($N = {meta['cluster_n_sites']}$), $\\beta J = {pt(meta['beta'], 0)}$, $\\dtau = {pt(dt, 2)}$"
+        ra, rb = [], []
+        for i, o in enumerate(data["Omega_over_J"]):
+            g = lambda k: (data[k][i], data[k + "_err"][i])
+            ra.append(f"{pt(o, 1)} & {pe(*g('m_abs'))} & {pe(*g('m2'))} & {pe(*g('m4'))} & {pe(*g('binder'))} & "
+                      f"{pe(*g('m2_equal_time'))} & {pe(*g('m4_equal_time'))} & {pe(*g('binder_equal_time'))}")
+            rb.append(f"{pt(o, 1)} & {pe(*g('energy_zz'))} & {pe(*g('m_transverse'))} & {pe(*g('energy'))} & "
+                      f"{pe(*g('susceptibility'))} & {pt(data['tau_int_m2'][i], 2)} & {pt(data['cluster_size_mean'][i], 1)} & "
+                      f"{pt(data['wall_time_s'][i], 1)}")
+        parts.append(_table(
+            f"Parâmetro de ordem, {desc}: momentos da magnetização média no tempo imaginário e de tempo igual",
+            f"tab:qmc-bruto-{tag}-a", "cccccccc",
+            "$\\Omega/J$ & $\\ev{|m|}$ & $\\ev{m^2}$ & $\\ev{m^4}$ & $U$ & $\\ev{m^2}_{\\mathrm{ti}}$ & $\\ev{m^4}_{\\mathrm{ti}}$ & $U_{\\mathrm{ti}}$",
+            ra, f"Fonte: \\texttt{{results/{f.replace('_', chr(92) + '_')}}}.", colsep="3pt"))
+        parts.append(_table(
+            f"Energias e diagnósticos, {desc}",
+            f"tab:qmc-bruto-{tag}-b", "cccccccc",
+            "$\\Omega/J$ & $e_{zz}/J$ & $\\mx$ & $e/J$ & $\\chi$ & $\\tau_{\\mathrm{int}}$ & $\\ev{n_c}$ & $t$ (s)",
+            rb, f"Fonte: \\texttt{{results/{f.replace('_', chr(92) + '_')}}}.", colsep="3pt"))
+    (TAB / "qmc_bruto.tex").write_text("\n".join(parts))
+
+    # --- Trotter study 2x3 ---------------------------------------------------
+    d = tr["data"]
+    rows = []
+    for i, dt in enumerate(d["delta_tau"]):
+        g = lambda k: (d[k][i], d[k + "_err"][i])
+        rows.append(f"{pt(dt, 3)} & {d['n_slices'][i]} & {pe(*g('energy'))} & {pe(*g('m2_equal_time'))} & "
+                    f"{pe(*g('m4_equal_time'))} & {pe(*g('binder_equal_time'))} & {pe(*g('m_transverse'))}")
+    rows.append(f"extrapolado & --- & {pe(tm['extrapolated_energy'], tm['extrapolated_energy_err'])} & "
+                f"{pe(tm['extrapolated_m2_equal_time'], tm['extrapolated_m2_equal_time_err'])} & --- & --- & "
+                f"{pe(tm['extrapolated_m_transverse'], tm['extrapolated_m_transverse_err'])}")
+    rows.append(f"exato & --- & {pt(tm['exact_energy'])} & {pt(tm['exact_m2_equal_time'])} & --- & --- & "
+                f"{pt(tm['exact_m_transverse'])}")
+    txt = _table(
+        f"Estudo de Trotter no aglomerado $2 \\times 3$ ($N = 12$), $\\Omega = {pt(tm['Omega'], 0)}J$, $\\beta J = {pt(tm['beta'], 0)}$, "
+        f"{tm['n_thermalization']} + {tm['n_measurements']} varreduras por $\\dtau$; extrapolação ponderada $v_0 + c\\,\\dtau^2$ e traço térmico exato",
+        "tab:qmc-trotter-2x3", "ccccccc",
+        "$\\dtau$ & $M$ & $e/J$ & $\\ev{m^2}_{\\mathrm{ti}}$ & $\\ev{m^4}_{\\mathrm{ti}}$ & $U_{\\mathrm{ti}}$ & $\\mx$",
+        rows, "Fonte: \\texttt{results/qmc\\_trotter.json}.", size="\\footnotesize")
+    (TAB / "qmc_trotter_2x3.tex").write_text(txt)
+
+    # --- Trotter extrapolation at L = 8 --------------------------------------
+    d1 = json.load(open(RESULTS / "qmc_scan_L8x8_dt0.1.json"))["data"]
+    d5 = json.load(open(RESULTS / "qmc_dt005/qmc_scan_L8x8_dt0.05.json"))["data"]
+    rows_a, rows_b = [], []
+    for i, o in enumerate(d1["Omega_over_J"]):
+        cells, shifts = [pt(o, 1)], []
+        for key in ("energy", "m_transverse", "m2_equal_time"):
+            v1, e1 = d1[key][i], d1[key + "_err"][i]
+            v5, e5 = d5[key][i], d5[key + "_err"][i]
+            v0 = v5 + (v5 - v1) / 3.0
+            e0 = math.sqrt((4.0 / 3.0 * e5) ** 2 + (e1 / 3.0) ** 2)
+            cells += [pe(v1, e1), pe(v5, e5), pe(v0, e0)]
+            shifts.append(pt(v0 - v1, 4))
+        rows_a.append(" & ".join(cells[:7]))
+        rows_b.append(" & ".join([cells[0]] + cells[7:10] + shifts))
+    note = "Fonte: elaborada pelo autor; \\texttt{monografia/v2/figuras/dados/qmc\\_L8\\_trotter.csv}."
+    txt = _table(
+        "Extrapolação em $\\dtau$ no tamanho $L = 8$ ($N = 128$, $\\beta J = 16$), energia e magnetização transversa: valores com "
+        "$\\dtau = 0{,}1$ e $0{,}05$ e extrapolação a dois pontos $X(0) = X(0{,}05) + \\tfrac13[X(0{,}05) - X(0{,}1)]$",
+        "tab:qmc-trotter-L8", "c|ccc|ccc",
+        " & \\multicolumn{3}{c|}{$e/J$} & \\multicolumn{3}{c}{$\\mx$} \\\\\n"
+        "$\\Omega/J$ & $0{,}1$ & $0{,}05$ & $\\dtau \\to 0$ & $0{,}1$ & $0{,}05$ & $\\dtau \\to 0$",
+        rows_a, note, colsep="3pt")
+    txt += _table(
+        "Extrapolação em $\\dtau$ no tamanho $L = 8$, momento de tempo igual, e deslocamentos de Trotter "
+        "$X(0) - X(0{,}1)$ das três grandezas",
+        "tab:qmc-trotter-L8-b", "c|ccc|ccc",
+        " & \\multicolumn{3}{c|}{$\\ev{m^2}_{\\mathrm{ti}}$} & \\multicolumn{3}{c}{$X(0) - X(0{,}1)$} \\\\\n"
+        "$\\Omega/J$ & $0{,}1$ & $0{,}05$ & $\\dtau \\to 0$ & $e/J$ & $\\mx$ & $\\ev{m^2}_{\\mathrm{ti}}$",
+        rows_b, note, colsep="3pt")
+    (TAB / "qmc_trotter_L8.tex").write_text(txt)
+
+    # --- 1/N fit of <m^2>_ti ---------------------------------------------------
+    rows = []
+    with open(OUT / "qmc_ms_extrap.csv") as fh:
+        for r in csv.DictReader(fh):
+            ms = "---" if r["ms"] == "nan" else pe(float(r["ms"]), float(r["ms_err"]))
+            rows.append(f"{pt(float(r['Omega']), 1)} & {pe(float(r['m2_fit']), float(r['m2_fit_err']))} & "
+                        f"{pt(float(r['c']), 2)} & {pt(float(r['chi2_dof']), 2)} & {pt(float(r['shift_trotter']), 4)} & {ms}")
+    txt = _table(
+        "Ajuste ponderado $\\ev{m^2}_{\\mathrm{ti}}(L) = a + c/N$ aos tamanhos $L = 6$, $8$, $10$ e $12$ ($\\dtau = 0{,}1$), "
+        "deslocamento de Trotter $\\delta = \\ev{m^2}_{\\mathrm{ti}}(\\dtau \\to 0) - \\ev{m^2}_{\\mathrm{ti}}(0{,}1)$ medido em $L = 8$ "
+        "e magnetização \\emph{staggered} $\\ms = \\sqrt{a + \\delta}$, apresentada onde o ajuste é aceitável",
+        "tab:qmc-ms-ajuste", "cccccc",
+        "$\\Omega/J$ & $a$ & $c$ & $\\chi^2/\\text{g.l.}$ & $\\delta$ & $\\ms$",
+        rows, "Fonte: elaborada pelo autor; \\texttt{monografia/v2/figuras/dados/qmc\\_ms\\_extrap.csv}.", size="\\footnotesize")
+    (TAB / "qmc_ms_ajuste.tex").write_text(txt)
+    print(f"Appendix D tables written to {TAB}")
+
+
 if __name__ == "__main__":
     main()
+    write_appendix_tables()
