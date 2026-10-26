@@ -15,3 +15,19 @@ results/qmc_dt005/*
 !results/qmc_dt005/*.json
 template_latex_tcc_icomp.zip
 
+
+# LaTeX build products of the monograph (sources, figures and .bib stay versioned)
+monografia/**/*.aux
+monografia/**/*.bbl
+monografia/**/*.blg
+monografia/**/*.brf
+monografia/**/*.fdb_latexmk
+monografia/**/*.fls
+monografia/**/*.lof
+monografia/**/*.log
+monografia/**/*.lot
+monografia/**/*.toc
+monografia/**/*.out
+monografia/**/*.synctex.gz
+monografia/latex/monografia.pdf
+monografia/v2/monografia.pdf
