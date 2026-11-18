@@ -498,7 +498,7 @@ def write_appendix_tables() -> None:
     txt = _table(
         "Ajuste ponderado $\\ev{m^2}_{\\mathrm{ti}}(L) = a + c/N$ aos tamanhos $L = 6$, $8$, $10$ e $12$ ($\\dtau = 0{,}1$), "
         "deslocamento de Trotter $\\delta = \\ev{m^2}_{\\mathrm{ti}}(\\dtau \\to 0) - \\ev{m^2}_{\\mathrm{ti}}(0{,}1)$ medido em $L = 8$ "
-        "e magnetização \\emph{staggered} $\\ms = \\sqrt{a + \\delta}$, apresentada onde o ajuste é aceitável",
+        "e magnetização \\emph{staggered} $\\ms = \\sqrt{a + \\delta}$, apresentada na fase ordenada ($\\Omega \\le 2J$), onde o ajuste é aceitável e $a > 0$",
         "tab:qmc-ms-ajuste", "cccccc",
         "$\\Omega/J$ & $a$ & $c$ & $\\chi^2/\\text{g.l.}$ & $\\delta$ & $\\ms$",
         rows, "Fonte: elaborada pelo autor; \\texttt{monografia/v2/figuras/dados/qmc\\_ms\\_extrap.csv}.", size="\\footnotesize")
