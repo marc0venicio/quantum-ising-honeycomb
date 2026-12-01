@@ -28,9 +28,11 @@ REPO="$(out "$ECR_STACK" RepositoryUri)"
 
 echo "==> 2/5 API image"
 TAG="$(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet || echo -dirty)-$(date +%s)"
-docker build -f "$ROOT/api/Dockerfile" --target lambda -t "$REPO:$TAG" "$ROOT"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${REPO%%/*}"
-docker push "$REPO:$TAG"
+# Lambda rejects OCI indexes and BuildKit attestations: build and push a single
+# Docker v2 manifest straight from the builder.
+docker build --provenance=false --sbom=false -f "$ROOT/api/Dockerfile" --target lambda \
+  --output "type=image,name=$REPO:$TAG,push=true,oci-mediatypes=false" "$ROOT"
 IMAGE="$(aws ecr describe-images --region "$REGION" --repository-name qih-api \
   --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text)"
 IMAGE_URI="$REPO@$IMAGE"

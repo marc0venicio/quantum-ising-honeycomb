@@ -79,6 +79,16 @@ Resources:
       Principal: "*"
       FunctionUrlAuthType: NONE
 
+  # Since 2025 a public function URL also needs lambda:InvokeFunction, limited
+  # here to invocations that arrive through the URL.
+  ApiFunctionInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
   # --------------------------------------------------------------- website ----
   SiteBucket:
     Type: AWS::S3::Bucket
@@ -154,11 +164,6 @@ Resources:
             Compress: true
             CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # Managed-CachingDisabled
             OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
-        CustomErrorResponses:
-          - ErrorCode: 403
-            ResponseCode: 200
-            ResponsePagePath: /index.html
-            ErrorCachingMinTTL: 0
 
   # ---------------------------------------------------------------- budget ----
   MonthlyBudget:
