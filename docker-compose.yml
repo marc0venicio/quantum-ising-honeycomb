@@ -5,6 +5,7 @@
 #   docker compose run --rm qih <args>    # the CLI, e.g. `... qih saddle-point --Omega 1`
 #   docker compose run --rm figures       # regenerate every figure into results/
 #   docker compose up jupyter             # notebooks at http://localhost:8888 (token: qih)
+#   docker compose up --build web         # web app at http://localhost:8080 (API on :8000)
 #
 # All services share the single image `qih:0.1.0` and bind-mount the working
 # tree, so edits on the host take effect without rebuilding.  Only the `qih`
@@ -65,3 +66,25 @@ services:
       - --port=8888
       - --no-browser
       - --ServerApp.root_dir=/workspace
+
+  # HTTP API (FastAPI) around the framework; interactive docs at
+  # http://localhost:8000/docs.  Own image: runtime dependencies only.
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: runtime
+    image: qih-api:0.1.0
+    ports:
+      - "8000:8000"
+
+  # React frontend served by nginx, which forwards /api to the service above.
+  web:
+    build:
+      context: web
+    image: qih-web:0.1.0
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy

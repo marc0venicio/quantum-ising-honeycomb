@@ -11,3 +11,11 @@ build
 dist
 results/*
 !results/.gitkeep
+
+# Never ship the monograph or private documents in any image.
+monografia
+explain-monografia
+src/qih/docs
+template_latex_tcc_icomp.zip
+**/node_modules
+web/dist
