@@ -15,6 +15,9 @@ REGION="${REGION:-us-east-1}"
 ECR_STACK=qih-ecr
 APP_STACK=qih-app
 SECRET_FILE="$HERE/.origin-secret"       # git-ignored; reused across deploys
+# Site settings (custom domain); environment variables override the file.
+# shellcheck source=/dev/null
+[ -f "$HERE/config.env" ] && . "$HERE/config.env"
 
 out() { aws cloudformation describe-stacks --region "$REGION" --stack-name "$1" \
           --query "Stacks[0].Outputs[?OutputKey=='$2'].OutputValue" --output text; }
@@ -42,7 +45,7 @@ echo "==> 3/5 Lambda + S3 + CloudFront"
 aws cloudformation deploy --region "$REGION" --stack-name "$APP_STACK" \
   --template-file "$HERE/app.yml" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset \
   --parameter-overrides ImageUri="$IMAGE_URI" OriginSecret="$(cat "$SECRET_FILE")" \
-    BudgetEmail="${BUDGET_EMAIL:-}"
+    BudgetEmail="${BUDGET_EMAIL:-}" DomainName="${DOMAIN_NAME:-}" HostedZoneId="${HOSTED_ZONE_ID:-}"
 BUCKET="$(out "$APP_STACK" SiteBucketName)"
 DIST="$(out "$APP_STACK" DistributionId)"
 URL="$(out "$APP_STACK" SiteUrl)"

@@ -24,9 +24,18 @@ Parameters:
   BudgetLimitUsd:
     Type: Number
     Default: 10
+  DomainName:
+    Type: String
+    Default: ""
+    Description: Custom domain for the site (e.g. ising-honeycomb.example.org); empty uses *.cloudfront.net.
+  HostedZoneId:
+    Type: String
+    Default: ""
+    Description: Route 53 hosted zone that contains DomainName.
 
 Conditions:
   HasBudget: !Not [!Equals [!Ref BudgetEmail, ""]]
+  HasDomain: !Not [!Equals [!Ref DomainName, ""]]
 
 Resources:
   # ------------------------------------------------------------------ API ----
@@ -126,11 +135,53 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
 
+  # ------------------------------------------------------- custom domain ----
+  # CloudFront certificates must live in us-east-1 (deploy this stack there).
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: HasDomain
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZoneId
+
+  DnsRecordA:
+    Type: AWS::Route53::RecordSet
+    Condition: HasDomain
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt Distribution.DomainName
+        HostedZoneId: Z2FDTNDATAQYW2   # fixed zone id of every CloudFront distribution
+
+  DnsRecordAAAA:
+    Type: AWS::Route53::RecordSet
+    Condition: HasDomain
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: AAAA
+      AliasTarget:
+        DNSName: !GetAtt Distribution.DomainName
+        HostedZoneId: Z2FDTNDATAQYW2
+
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:
       DistributionConfig:
         Enabled: true
+        IPV6Enabled: true
+        Aliases: !If [HasDomain, [!Ref DomainName], !Ref AWS::NoValue]
+        ViewerCertificate: !If
+          - HasDomain
+          - AcmCertificateArn: !Ref Certificate
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
         Comment: qih web platform
         HttpVersion: http2and3
         PriceClass: PriceClass_100
@@ -189,6 +240,8 @@ Resources:
 
 Outputs:
   SiteUrl:
+    Value: !If [HasDomain, !Sub "https://${DomainName}", !Sub "https://${Distribution.DomainName}"]
+  CloudFrontUrl:
     Value: !Sub "https://${Distribution.DomainName}"
   DistributionId:
     Value: !Ref Distribution
