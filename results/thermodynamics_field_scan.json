@@ -11,8 +11,8 @@
     "integration_grid_size": 128,
     "integration_shifted": true,
     "integration_scheme": "uniform Monkhorst-Pack grid over the b1/b2 parallelogram",
-    "integration_reference": "article Eqs. (84) and (101)",
-    "equations": "article Eqs. (83), (66); order parameters Eqs. (18)-(20)"
+    "integration_reference": "Brillouin-zone integral replacing the k sum; Brillouin-zone average",
+    "equations": "one-loop free energy per site and gap Delta = 2 sqrt((zJ)^2 - Omega^2); order parameters m_u, m_s, m_x"
   },
   "data": {
     "Omega": [

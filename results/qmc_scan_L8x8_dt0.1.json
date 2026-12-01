@@ -18,8 +18,8 @@
     "min_bins": 32,
     "algorithm": "Suzuki-Trotter + Wolff clusters (sublattice-rotated ferromagnet)",
     "equations": [
-      "Eq. (1) at h = 0",
-      "Eq. (19) order parameter"
+      "model Hamiltonian at h = 0",
+      "staggered magnetisation m_s"
     ],
     "Omega_c_saddle_point": 3.0
   },

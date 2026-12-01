@@ -27,7 +27,7 @@
     "alpha_A": 3.0,
     "alpha_B": 3.0,
     "K": 0.11111111111111112,
-    "equations": "article Eq. (56); couplings Eqs. (46)-(48)"
+    "equations": "Gaussian dispersion omega_pm; couplings alpha_A, alpha_B, K"
   },
   "data": {
     "distance": [

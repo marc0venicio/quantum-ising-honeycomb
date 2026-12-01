@@ -10,7 +10,7 @@
       "z": 3,
       "grid": "shifted (Monkhorst-Pack half step)"
     },
-    "analytic_formula": "C_V/N = (A_cell/2) * 3 zeta(3) T^2 / (pi v_c^2), article Eq. (93); v_c = 3 J a",
+    "analytic_formula": "C_V/N = (A_cell/2) * 3 zeta(3) T^2 / (pi v_c^2); v_c = 3 J a",
     "v_c": 3.0,
     "area_per_site": 1.299038105676658
   },

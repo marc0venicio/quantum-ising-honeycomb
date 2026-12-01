@@ -9,7 +9,7 @@
     "grid_size": 128,
     "shifted": true,
     "equations": [
-      "article Eqs. (96)-(103)",
+      "one-loop effective potential V_eff(theta)",
       "monograph Sec. 3.4"
     ],
     "Omega_c_saddle_point": 3.0,

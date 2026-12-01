@@ -13,7 +13,7 @@
     "method": "numeric",
     "Omega_c_analytic": 3.0,
     "Omega_c_estimated": 3.005,
-    "equations": "article Eqs. (16)-(17); analytic reference Eq. (27)",
+    "equations": "saddle-point equations; analytic reference: closed-form h = 0 saddle point",
     "critical_field_analytic": 3.0,
     "tol": 1e-12,
     "coarse_grid": 9

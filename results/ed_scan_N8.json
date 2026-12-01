@@ -14,7 +14,7 @@
     "cluster_n_sites": 8,
     "cluster_n_bonds": 12,
     "cluster_lattice_constant": 1.0,
-    "equations": "article Eq. (1) diagonalised exactly; observables compared with Eqs. (19)-(20), (66), (119)-(122)",
+    "equations": "the model Hamiltonian diagonalised exactly; observables compared with the saddle-point benchmarks (m_s, m_x and the Gaussian gap)",
     "Omega_c_fidelity_peak": 1.5,
     "Omega_c_saddle_point": 3.0
   },

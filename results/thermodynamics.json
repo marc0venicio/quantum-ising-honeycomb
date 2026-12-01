@@ -13,12 +13,12 @@
     "integration_grid_size": 128,
     "integration_shifted": true,
     "integration_scheme": "uniform Monkhorst-Pack grid over the b1/b2 parallelogram",
-    "integration_reference": "article Eqs. (84) and (101)",
+    "integration_reference": "Brillouin-zone integral replacing the k sum; Brillouin-zone average",
     "derivative_method": "analytic",
     "t_min": 0.05,
     "t_max": 4.0,
     "points": 121,
-    "equations": "article Eqs. (83), (87), (88)",
+    "equations": "one-loop free energy per site, closed-form entropy and specific heat",
     "gap": 5.656854249492381
   },
   "data": {
