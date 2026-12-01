@@ -1,6 +1,7 @@
 """Brillouin-zone integration and one-loop thermodynamics.
 
-Article Secs. VII-X: Eqs. (83)-(88), (92)-(94), (96)-(100).
+Free energy, entropy, specific heat (including its critical behaviour) and the one-loop
+effective potential.
 """
 
 from __future__ import annotations
@@ -67,7 +68,7 @@ def test_log1mexp_edge_cases():
 
 
 def test_bose_occupation():
-    """Article Eq. (86)."""
+    """The Bose occupation."""
     assert float(bose_occupation(np.array([1.0]), 0.0)[0]) == 0.0
     x = np.array([0.5, 2.0, 30.0])
     np.testing.assert_allclose(bose_occupation(x, 1.0), 1.0 / (np.exp(x) - 1.0), rtol=1e-12)
@@ -81,7 +82,7 @@ def test_bose_occupation():
 
 
 def test_integrator_normalisation(integrator):
-    """<1>_BZ = 1 and int 1 d^2k = A_BZ (article Eqs. (84), (101))."""
+    """<1>_BZ = 1 and int 1 d^2k = A_BZ."""
     assert integrator.average(lambda k: np.ones(len(k))) == pytest.approx(1.0, abs=1e-14)
     assert integrator.integrate(lambda k: np.ones(len(k))) == pytest.approx(
         integrator.brillouin_zone_area, rel=1e-12
@@ -130,7 +131,7 @@ def test_integrator_rejects_wrong_shaped_integrand(integrator):
 
 
 # ---------------------------------------------------------------------------
-# Free energy (article Eq. (83))
+# Free energy
 # ---------------------------------------------------------------------------
 
 
@@ -178,13 +179,13 @@ def test_negative_temperature_is_rejected(lattice, integrator):
 
 
 # ---------------------------------------------------------------------------
-# Entropy and specific heat (Eqs. (87)-(88))
+# Entropy and specific heat
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("temperature", [0.3, 1.0, 3.0])
 def test_entropy_analytic_matches_numeric_derivative(lattice, integrator, temperature):
-    """S = -dF/dT: the closed form of Eq. (87) is the derivative of Eq. (83)."""
+    """S = -dF/dT: the closed-form entropy is the derivative of the one-loop free energy."""
     analytic = entropy(
         J, 0.0, 1.5, temperature, lattice=lattice, integration_config=integrator,
         method="analytic",
@@ -204,7 +205,7 @@ def test_entropy_analytic_matches_numeric_derivative(lattice, integrator, temper
 def test_specific_heat_analytic_matches_numeric_second_derivative(
     lattice, integrator, temperature
 ):
-    """C_V = -T d^2F/dT^2 reproduces the closed form of Eq. (88)."""
+    """C_V = -T d^2F/dT^2 reproduces the closed-form specific heat."""
     analytic = specific_heat(
         J, 0.0, 1.5, temperature, lattice=lattice, integration_config=integrator,
         method="analytic",
@@ -231,7 +232,7 @@ def test_entropy_increases_with_temperature(lattice, integrator):
 
 
 def test_specific_heat_is_exponentially_suppressed_below_the_gap(lattice, integrator):
-    """Article Eqs. (89)-(90): C_V ~ exp(-Delta / T) deep in the gapped phase."""
+    """C_V ~ exp(-Delta / T) deep in the gapped phase."""
     omega = 1.0
     gap = excitation_gap(J, omega, Z)
     temps = np.array([gap / 12.0, gap / 16.0, gap / 20.0])
@@ -251,7 +252,7 @@ def test_specific_heat_is_exponentially_suppressed_below_the_gap(lattice, integr
 
 
 def test_specific_heat_scales_as_T_squared_at_the_critical_point(lattice):
-    """Article Eqs. (91)-(94): C_V ~ T^2 at the Gaussian quantum critical point."""
+    """C_V ~ T^2 at the Gaussian quantum critical point."""
     fine = BrillouinZoneIntegrator(lattice, grid_size=400)
     temps = np.array([0.02, 0.01, 0.005])
     values = np.array(
@@ -265,7 +266,7 @@ def test_specific_heat_scales_as_T_squared_at_the_critical_point(lattice):
 
 
 def test_critical_specific_heat_amplitude(lattice):
-    """Article Eq. (93): C_V/A = 3 zeta(3) T^2 / (pi v_c^2), converted to per site.
+    """C_V/A = 3 zeta(3) T^2 / (pi v_c^2), converted to per site.
 
     The area per lattice site is ``A_cell / 2``, so
     ``C_V/N = (A_cell/2) * 3 zeta(3) T^2 / (pi v_c^2)``.
@@ -291,12 +292,12 @@ def test_invalid_method_is_rejected(lattice, integrator):
 
 
 # ---------------------------------------------------------------------------
-# One-loop effective potential (article Sec. X)
+# One-loop effective potential
 # ---------------------------------------------------------------------------
 
 
 def test_effective_potential_classical_part_matches_equation_96(lattice):
-    """At J -> 0 fluctuations vanish; check V_0 directly instead, Eq. (96)."""
+    """At J -> 0 fluctuations vanish; check V_0 directly instead."""
     theta = 0.7
     c, s = math.cos(theta), math.sin(theta)
     omega = 1.2
@@ -310,10 +311,10 @@ def test_effective_potential_classical_part_matches_equation_96(lattice):
 
 
 def test_effective_potential_is_stationary_at_the_classical_saddle_point(lattice):
-    """Eq. (102) reduces to the classical condition when fluctuations are dropped."""
+    """The stationarity condition dV_eff/dtheta = 0 reduces to the classical condition when fluctuations are dropped."""
     omega = 1.5
     theta_star = math.asin(omega / (Z * J))
-    # V_0 alone (Eq. (96)) is stationary exactly at sin(theta) = Omega/(zJ), Eq. (25).
+    # V_0 alone is stationary exactly at sin(theta) = Omega/(zJ).
     def v0(theta: float) -> float:
         return -0.5 * Z * J * math.cos(theta) ** 2 - omega * math.sin(theta)
 
@@ -326,7 +327,7 @@ def test_effective_potential_shifts_the_minimum(lattice):
     """The one-loop correction moves the minimum away from sin(theta) = Omega/(zJ).
 
     The scan stops at ``theta = 0.95`` because beyond ``theta ~ 1.004`` the
-    Gaussian kernel of Eq. (98) turns negative for this ``Omega`` (the condition
+    Gaussian kernel omega_pm^2 turns negative for this ``Omega`` (the condition
     is ``3 J c^2 + Omega s >= J s^2 |gamma|`` with ``|gamma| <= 3``), so the
     one-loop potential is simply not defined there.
     """
@@ -348,7 +349,7 @@ def test_effective_potential_shifts_the_minimum(lattice):
 
 def test_effective_potential_rejects_unstable_backgrounds(lattice):
     grid = BrillouinZoneIntegrator(lattice, grid_size=16)
-    # At Omega = 0, Eq. (97) gives alpha = zJ c^2 while the coupling of Eq. (98)
+    # At Omega = 0, alpha(theta) = zJ c^2 + Omega s gives alpha = zJ c^2 while the coupling of omega_pm^2
     # is J s^2 |gamma|.  For theta > pi/4 the coupling wins over most of the zone
     # and omega_-^2 turns negative: the canted background is not a minimum there.
     with pytest.raises(ValueError):

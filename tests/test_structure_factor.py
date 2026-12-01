@@ -1,6 +1,6 @@
 """Structure factor gamma_k (PRD Sec. 6.5, minimum tests 2 and 3).
 
-Article Eq. (53) and its properties, Eqs. (54)-(55).
+Properties checked include |gamma_Gamma| = 3 and gamma_K = 0.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ def lattice() -> HoneycombLattice:
 
 
 def test_gamma_at_gamma_point_is_three(lattice):
-    """Minimum test 2: |gamma_Gamma| = 3, article Eq. (54)."""
+    """Minimum test 2: |gamma_Gamma| = 3."""
     value = lattice.structure_factor(lattice.gamma_point())
     assert abs(value) == pytest.approx(3.0, abs=ATOL)
     assert value.real == pytest.approx(3.0, abs=ATOL)
@@ -29,7 +29,7 @@ def test_gamma_at_gamma_point_is_three(lattice):
 
 
 def test_gamma_at_K_and_Kprime_vanishes(lattice):
-    """Minimum test 3: |gamma_K| = |gamma_K'| = 0, article Eq. (55)."""
+    """Minimum test 3: |gamma_K| = |gamma_K'| = 0."""
     assert lattice.structure_factor_magnitude(lattice.k_point()) == pytest.approx(0.0, abs=ATOL)
     assert lattice.structure_factor_magnitude(lattice.k_prime_point()) == pytest.approx(
         0.0, abs=ATOL
@@ -37,7 +37,7 @@ def test_gamma_at_K_and_Kprime_vanishes(lattice):
 
 
 def test_gamma_at_M_point_has_unit_modulus(lattice):
-    """With the convention of Eqs. (50)-(52) the edge midpoint gives |gamma_M| = 1."""
+    """With the nearest-neighbour convention of the lattice module the edge midpoint gives |gamma_M| = 1."""
     assert lattice.structure_factor_magnitude(lattice.m_point()) == pytest.approx(1.0, abs=ATOL)
 
 
@@ -58,7 +58,7 @@ def test_structure_factor_magnitude_is_reciprocal_lattice_periodic(lattice):
 
     The ``delta`` vectors are not lattice translations, so a shift by ``G``
     multiplies ``gamma`` by ``exp(i G . delta_1)`` — the same factor for all three
-    terms.  Only ``|gamma|`` enters the spectrum of Eq. (56).
+    terms.  Only ``|gamma|`` enters the Gaussian dispersion omega_pm.
     """
     rng = np.random.default_rng(20260830)
     k = rng.normal(size=(25, 2)) * 2.0
@@ -88,7 +88,7 @@ def test_magnitude_never_exceeds_the_coordination_number(lattice):
 
 
 def test_small_k_expansion_near_gamma(lattice):
-    """Article Eq. (73): |gamma_k| ~ 3 - (3 a^2 / 4) k^2 near Gamma."""
+    """|gamma_k| ~ 3 - (3 a^2 / 4) k^2 near Gamma."""
     a = lattice.lattice_constant
     for magnitude in (1e-3, 5e-4):
         for angle in (0.0, 0.7, 2.1):
@@ -99,7 +99,7 @@ def test_small_k_expansion_near_gamma(lattice):
 
 
 def test_linear_vanishing_around_K(lattice):
-    """Article Eq. (72): |gamma_{K+q}| grows linearly in |q| around K."""
+    """|gamma_{K+q}| grows linearly in |q| around K."""
     K = lattice.k_point()
     magnitudes = np.array([1e-4, 2e-4, 4e-4])
     values = np.array(

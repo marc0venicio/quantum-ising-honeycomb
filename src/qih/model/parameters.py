@@ -1,7 +1,7 @@
 """Physical parameters of the model.
 
-Model (Eq. (1) of the reference article)
-----------------------------------------
+Model Hamiltonian
+-----------------
 
 .. math::
 
@@ -11,14 +11,13 @@ Model (Eq. (1) of the reference article)
 
 Conventions
 -----------
-* The operators are **Pauli matrices**, not spin operators ``S = sigma/2``
-  (article, Sec. II).  Numerical values of couplings must be compared with the
+* The operators are **Pauli matrices**, not spin operators ``S = sigma/2``.  Numerical values of couplings must be compared with the
   literature keeping this in mind.
 * ``hbar = 1`` and ``k_B = 1`` (natural units).
 * Energies are measured in units of ``J``; the natural dimensionless control
   parameters are ``Omega/J``, ``h/J`` and ``T/J``.
 * The honeycomb lattice is bipartite with sublattices ``A`` and ``B`` and
-  coordination number ``z = 3`` (article, Eq. (3)).
+  coordination number ``z = 3``.
 """
 
 from __future__ import annotations
@@ -27,13 +26,13 @@ import math
 from dataclasses import dataclass, replace
 from typing import Any
 
-#: Coordination number of the honeycomb lattice, article Eq. (3).
+#: Coordination number of the honeycomb lattice.
 HONEYCOMB_COORDINATION_NUMBER: int = 3
 
 
 @dataclass(frozen=True, slots=True)
 class ModelParameters:
-    """Container for the parameters entering the Hamiltonian of Eq. (1).
+    """Container for the parameters entering the model Hamiltonian.
 
     Parameters
     ----------
@@ -45,7 +44,7 @@ class ModelParameters:
     Omega:
         Transverse magnetic field, ``Omega >= 0``, same units as ``J``.
     spin:
-        Spin length.  The closed-form results of the article are derived for
+        Spin length.  The closed-form results are derived for
         ``spin = 1/2`` in the Pauli-matrix convention; other values are accepted
         but only carried around as metadata (see :attr:`is_spin_half`).
     z:
@@ -53,7 +52,13 @@ class ModelParameters:
     lattice_constant:
         Nearest-neighbour distance ``a`` used by the geometric module.  It only
         enters the spectrum through the dimensionless combination
-        ``k * a`` and the mode velocity ``v = z J a s`` (article, Eq. (75)).
+        ``k * a`` and the mode velocity ``v = z J a s``.
+    h_s:
+        Staggered longitudinal field (default ``0``), coupling
+        ``-h_s sum_{i in A} sigma^z_i + h_s sum_{j in B} sigma^z_j``.  Not part
+        of the model Hamiltonian; it is the field conjugate to the Néel order
+        parameter and is used to obtain ``m_s`` and ``chi_s`` as derivatives
+        of the free energy (see :mod:`qih.thermodynamics.curves`).
 
     Notes
     -----
@@ -67,6 +72,7 @@ class ModelParameters:
     spin: float = 0.5
     z: int = HONEYCOMB_COORDINATION_NUMBER
     lattice_constant: float = 1.0
+    h_s: float = 0.0
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.J) or self.J <= 0.0:
@@ -85,6 +91,8 @@ class ModelParameters:
             raise ValueError(
                 f"lattice_constant must be finite and positive, got {self.lattice_constant!r}"
             )
+        if not math.isfinite(self.h_s):
+            raise ValueError(f"h_s must be a finite real number, got {self.h_s!r}")
 
     # -- derived quantities -------------------------------------------------
 
@@ -97,7 +105,7 @@ class ModelParameters:
     def critical_transverse_field(self) -> float:
         """Semiclassical critical transverse field at ``h = 0``.
 
-        Article Eq. (30): :math:`\\Omega_c^{(0)} = z J`, i.e. ``3 J`` on the
+        :math:`\\Omega_c^{(0)} = z J`, i.e. ``3 J`` on the
         honeycomb lattice.  Valid only for ``h = 0``; for finite ``h`` use
         :func:`qih.saddle_point.instability_line`.
         """
@@ -126,4 +134,5 @@ class ModelParameters:
             "spin": self.spin,
             "z": self.z,
             "lattice_constant": self.lattice_constant,
+            "h_s": self.h_s,
         }

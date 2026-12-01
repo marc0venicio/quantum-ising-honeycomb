@@ -1,10 +1,10 @@
-"""Exact Diagonalization of article Eq. (1) on periodic honeycomb clusters.
+"""Exact Diagonalization of the model Hamiltonian on periodic honeycomb clusters.
 
 Added after v0.1 as the first controlled numerical method of the framework
 (PRD Secs. 18-19 reserved this package).  See ``README.md`` in this directory.
 
 The semiclassical benchmarks the ED results are compared against are still
-available from :func:`benchmarks` (article Eqs. (119)-(122)).
+available from :func:`benchmarks`.
 """
 
 from __future__ import annotations
@@ -37,12 +37,12 @@ __all__ = [
 def benchmarks(J: float = 1.0, Omega: float = 1.0, z: int = 3) -> dict[str, float]:
     """Saddle-point predictions an ED calculation must be compared against.
 
-    Article Eqs. (119)-(122), at ``h = 0``:
+    the saddle-point benchmarks, at ``h = 0``:
 
-    * ``Omega_c = 3J``                     (Eq. (119))
-    * ``m_s = sqrt(1 - (Omega/3J)^2)``     (Eq. (120))
-    * ``m_x = Omega / (3J)``               (Eq. (121))
-    * ``Delta = 2 sqrt(9 J^2 - Omega^2)``  (Eq. (122))
+    * ``Omega_c = 3J``
+    * ``m_s = sqrt(1 - (Omega/3J)^2)``
+    * ``m_x = Omega / (3J)``
+    * ``Delta = 2 sqrt(9 J^2 - Omega^2)``
 
     Returns
     -------

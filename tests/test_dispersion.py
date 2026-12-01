@@ -1,6 +1,7 @@
 """Gaussian excitation branches (PRD Sec. 7.5, minimum test 8).
 
-Article Sec. V: Eqs. (46)-(48), (56), (58), (60)-(72).
+Gaussian couplings alpha_A, alpha_B, K, the dispersion omega_pm, alpha_A = alpha_B = zJ
+at h = 0 and the closed-form h = 0 spectrum.
 """
 
 from __future__ import annotations
@@ -59,25 +60,25 @@ def test_unknown_approximation_is_rejected(lattice):
 
 
 # ---------------------------------------------------------------------------
-# Fluctuation couplings (Eqs. (46)-(49), (58))
+# Fluctuation couplings
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("omega", [0.0, 0.5, 1.5, 2.5, 2.9])
 def test_alpha_equals_zJ_at_h_zero(omega):
-    """Article Eq. (58): alpha_A = alpha_B = zJ on the canted Néel solution."""
+    """alpha_A = alpha_B = zJ on the canted Néel solution."""
     saddle = analytic_saddle_point_h0(J, omega, Z)
     couplings = fluctuation_couplings(saddle.theta_A, saddle.theta_B, J, 0.0, omega, Z)
     assert couplings.alpha_A == pytest.approx(Z * J, abs=1e-12)
     assert couplings.alpha_B == pytest.approx(Z * J, abs=1e-12)
     assert couplings.is_uniform
     s = omega / (Z * J)
-    assert couplings.K == pytest.approx(J * s**2, abs=1e-12)  # Eq. (48)
+    assert couplings.K == pytest.approx(J * s**2, abs=1e-12)  # Gaussian coupling K
 
 
 @pytest.mark.parametrize("omega", [0.5, 1.5, 2.5])
 def test_stationarity_identity_alpha_equals_Omega_over_s(omega):
-    """Article Eq. (49): alpha_mu = Omega / s_mu at a stationary point."""
+    """alpha_mu = Omega / s_mu at a stationary point."""
     saddle = solve_saddle_point(J=J, h=0.6, Omega=omega, z=Z)
     couplings = fluctuation_couplings(saddle.theta_A, saddle.theta_B, J, 0.6, omega, Z)
     s_A, s_B = math.sin(saddle.theta_A), math.sin(saddle.theta_B)
@@ -86,13 +87,13 @@ def test_stationarity_identity_alpha_equals_Omega_over_s(omega):
 
 
 # ---------------------------------------------------------------------------
-# Closed form at h = 0 (Eqs. (60)-(62))
+# Closed form at h = 0
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("omega", [0.0, 0.8, 1.7, 2.4, 2.95])
 def test_general_kernel_reproduces_the_closed_form(lattice, omega):
-    """Eq. (56) evaluated at the h = 0 saddle point must equal Eqs. (60)-(61)."""
+    """The general Gaussian dispersion at the h = 0 saddle point must equal the closed-form h = 0 branches."""
     path = high_symmetry_path(lattice, points_per_segment=40)
     saddle = analytic_saddle_point_h0(J, omega, Z)
     numeric = dispersion(path.k_points, saddle=saddle, lattice=lattice)
@@ -105,7 +106,7 @@ def test_general_kernel_reproduces_the_closed_form(lattice, omega):
 
 
 def test_degenerate_spectrum_at_zero_transverse_field(lattice):
-    """Article Eq. (62): omega_+ = omega_- = 6J at Omega = 0."""
+    """omega_+ = omega_- = 6J at Omega = 0."""
     path = high_symmetry_path(lattice, points_per_segment=25)
     result = dispersion(path.k_points, J=J, h=0.0, Omega=0.0, lattice=lattice)
     omega_minus, omega_plus = result.as_arrays()
@@ -120,7 +121,7 @@ def test_degenerate_spectrum_at_zero_transverse_field(lattice):
 
 @pytest.mark.parametrize("omega", [0.0, 1.0, 2.0, 2.8])
 def test_value_at_gamma_is_the_gap(lattice, omega):
-    """Article Eqs. (63)-(66): omega_-(Gamma) = 2 sqrt((zJ)^2 - Omega^2)."""
+    """omega_-(Gamma) = 2 sqrt((zJ)^2 - Omega^2)."""
     result = dispersion(lattice.gamma_point(), J=J, h=0.0, Omega=omega, lattice=lattice)
     assert result.gamma_abs == pytest.approx(3.0, abs=1e-10)
     assert result.omega_minus == pytest.approx(excitation_gap(J, omega, Z), abs=1e-8)
@@ -133,7 +134,7 @@ def test_value_at_gamma_is_the_gap(lattice, omega):
 
 @pytest.mark.parametrize("omega", [0.0, 1.0, 2.0, 2.8, 3.0])
 def test_dirac_like_touching_at_K_and_Kprime(lattice, omega):
-    """Article Eqs. (69)-(71): the branches are degenerate at 2zJ = 6J at K, K'."""
+    """The branches are degenerate at 2zJ = 6J at K, K'."""
     for point in (lattice.k_point(), lattice.k_prime_point()):
         result = dispersion(point, J=J, h=0.0, Omega=omega, lattice=lattice)
         assert result.gamma_abs == pytest.approx(0.0, abs=1e-10)
@@ -152,7 +153,7 @@ def test_value_at_M(lattice, omega):
 
 
 def test_lower_branch_minimum_sits_at_gamma(lattice):
-    """Article Sec. V D: the minimum of omega_- is at Gamma."""
+    """The minimum of omega_- is at Gamma."""
     from qih.lattice import monkhorst_pack_grid
 
     grid = monkhorst_pack_grid(lattice, grid_size=41, shifted=False)
@@ -186,7 +187,7 @@ def test_frequencies_are_real_and_positive_on_the_stable_saddle_point(lattice, h
 
 
 def test_gap_closes_continuously_at_the_critical_field():
-    """Article Eqs. (66)-(68): Delta -> 0 as Omega -> 3J, as |Omega - Omega_c|^(1/2)."""
+    """Delta -> 0 as Omega -> 3J, as |Omega - Omega_c|^(1/2)."""
     assert excitation_gap(J, 3.0, Z) == pytest.approx(0.0, abs=1e-12)
     assert excitation_gap(J, 0.0, Z) == pytest.approx(6.0, abs=1e-12)
     deltas = np.array([1e-2, 1e-3, 1e-4])
@@ -212,11 +213,11 @@ def test_gap_above_the_critical_field_matches_the_polarized_kernel(lattice):
 
 
 def test_mode_velocity_and_low_energy_expansion(lattice):
-    """Article Eqs. (74)-(76): omega_-^2 ~ Delta^2 + v^2 k^2 with v = zJ a s."""
+    """omega_-^2 ~ Delta^2 + v^2 k^2 with v = zJ a s."""
     omega = 2.0
     v = mode_velocity(J, omega, lattice_constant=1.0, z=Z)
     assert v == pytest.approx(Z * J * 1.0 * (omega / (Z * J)), abs=1e-14)
-    assert mode_velocity(J, 3.0, 1.0, Z) == pytest.approx(3.0 * J, abs=1e-14)  # Eq. (76)
+    assert mode_velocity(J, 3.0, 1.0, Z) == pytest.approx(3.0 * J, abs=1e-14)  # v = zJ a at the critical point
 
     gap = excitation_gap(J, omega, Z)
     for k_magnitude in (1e-3, 5e-4):
@@ -227,13 +228,13 @@ def test_mode_velocity_and_low_energy_expansion(lattice):
 
 
 def test_correlation_length_diverges_with_exponent_one_half():
-    """Article Eqs. (109)-(112): xi = v/Delta ~ (3J - Omega)^(-1/2)."""
+    """xi = v/Delta ~ (3J - Omega)^(-1/2)."""
     assert correlation_length(J, 3.0, 1.0, Z) == math.inf
     deltas = np.array([1e-2, 1e-3, 1e-4])
     xis = np.array([correlation_length(J, 3.0 - d, 1.0, Z) for d in deltas])
     exponents = np.diff(np.log(xis)) / np.diff(np.log(deltas))
     np.testing.assert_allclose(exponents, -0.5, atol=2e-3)
-    # Explicit form of Eq. (110).
+    # Explicit form of the correlation length.
     omega = 2.0
     s = omega / (Z * J)
     assert correlation_length(J, omega, 1.0, Z) == pytest.approx(

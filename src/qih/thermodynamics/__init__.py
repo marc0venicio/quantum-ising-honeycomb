@@ -1,5 +1,13 @@
-"""Brillouin-zone integration and one-loop thermodynamics (article Secs. VII-X)."""
+"""Brillouin-zone integration and one-loop thermodynamics."""
 
+from .curves import (
+    FixedSaddleStencil,
+    ThermoCurves,
+    ThermoPoint,
+    build_stencil,
+    thermodynamic_curves,
+    thermodynamic_point,
+)
 from .integration import BrillouinZoneIntegrator, IntegrationConfig
 from .observables import (
     FieldScan,
@@ -21,6 +29,12 @@ from .observables import (
 __all__ = [
     "BrillouinZoneIntegrator",
     "FieldScan",
+    "FixedSaddleStencil",
+    "ThermoCurves",
+    "ThermoPoint",
+    "build_stencil",
+    "thermodynamic_curves",
+    "thermodynamic_point",
     "FreeEnergyResult",
     "IntegrationConfig",
     "TemperatureScan",

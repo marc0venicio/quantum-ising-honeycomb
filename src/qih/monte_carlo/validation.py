@@ -1,8 +1,8 @@
 """Exact finite-temperature references for small clusters (dense diagonalization).
 
 QMC samples ``Tr[O e^{-beta H}] / Z`` at finite ``beta``; on clusters with
-``N <= 14`` that trace is computed exactly from the dense spectrum of article
-Eq. (1), which validates the Monte Carlo *including* the thermal admixture of
+``N <= 14`` that trace is computed exactly from the dense spectrum of the model Hamiltonian, which
+validates the Monte Carlo *including* the thermal admixture of
 the quasi-degenerate Néel doublet that a ground-state comparison would miss.
 """
 
@@ -36,7 +36,7 @@ class ThermalReference:
 def exact_thermal_reference(
     cluster: HoneycombCluster, *, J: float, Omega: float, beta: float
 ) -> ThermalReference:
-    """Thermal expectation values of Eq. (1) at ``h = 0`` on a cluster with ``N <= 14``."""
+    """Thermal expectation values of the model Hamiltonian at ``h = 0`` on a cluster with ``N <= 14``."""
     params = ModelParameters(J=J, h=0.0, Omega=Omega)
     ham = IsingHamiltonian(cluster.n_sites, cluster.bonds, params)
     H = ham.dense()

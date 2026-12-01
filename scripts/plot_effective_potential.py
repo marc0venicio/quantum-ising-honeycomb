@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""One-loop effective potential study (article Sec. X; monograph Sec. 3.4).
+"""One-loop effective potential study.
 
 ::
 
     python scripts/plot_effective_potential.py --J 1 --omega-max 3.4 --points 69 --grid-size 128 --output results/
 
-For every Omega the potential ``V_eff(theta)`` of article Eq. (99) is scanned on
+For every Omega the ``T = 0`` potential ``V_eff(theta)`` is scanned on
 the whole domain where it is real, ``sin(theta) <= s_max(Omega)`` with
 ``s_max = (Omega + sqrt(Omega^2 + 8 (zJ)^2)) / (4 zJ)``, the fluctuation-corrected
 minimum ``theta*`` is located (interior or on the stability edge), and the
@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
               f"  V''(pi/2)={curv:+.4f}", flush=True)
     scan = ResultTable("effective_potential_scan", cols, metadata={
         "J": J, "h": 0.0, "z": Z, "grid_size": args.grid_size, "shifted": True,
-        "equations": ["article Eqs. (96)-(103)", "monograph Sec. 3.4"],
+        "equations": ["one-loop effective potential V_eff(theta)"],
         "Omega_c_saddle_point": critical_transverse_field(J, Z),
         "note": "on_edge = minimum sits on the stability edge s_max(Omega) (V_eff not real beyond it)"})
     for path in save_table(scan, args.output, args.formats):

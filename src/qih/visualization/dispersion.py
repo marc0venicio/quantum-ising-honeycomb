@@ -28,7 +28,7 @@ def plot_bands(
     J: float = 1.0,
     title: str | None = None,
 ) -> tuple[Figure, Axes]:
-    """Both branches of Eq. (56) along a high-symmetry path.
+    """Both branches of the Gaussian dispersion omega_pm along a high-symmetry path.
 
     Parameters
     ----------
@@ -110,7 +110,7 @@ def plot_structure_factor_map(
     extent: float = 1.6,
     resolution: int = 401,
 ) -> tuple[Figure, Axes]:
-    """Colour map of ``|gamma_k|`` (Eq. (53)) around the zone.
+    """Colour map of ``|gamma_k|`` around the zone.
 
     ``extent`` is measured in units of ``|K|``, so the default window comfortably
     contains the hexagon.
@@ -141,7 +141,7 @@ def plot_gap_vs_field(
     *,
     J: float = 1.0,
 ) -> tuple[Figure, Axes]:
-    """Excitation gap versus transverse field (Eq. (66)), with ``Omega_c`` marked."""
+    """Excitation gap versus transverse field, with ``Omega_c`` marked."""
     from .style import mark_critical_field
 
     fig, ax = new_axes(ax, figsize=(6.0, 4.0))

@@ -1,28 +1,28 @@
-"""Two-sublattice saddle-point solver (article, Sec. IV).
+"""Two-sublattice saddle-point solver.
 
 Equations solved
 ----------------
-Article Eqs. (16)-(17):
+Saddle-point equations:
 
 .. math::
 
     s_A (h - z J c_B) - \\Omega c_A = 0, \\qquad
     s_B (h - z J c_A) - \\Omega c_B = 0,
 
-which are the stationarity conditions of the classical energy per site,
-Eq. (14).
+which are the stationarity conditions of the classical energy per site
+``eps_cl``.
 
 Strategy
 --------
 The saddle-point equations admit several solutions (uniform, canted Néel, and
 their mirror images).  The physically relevant one is the *global minimum* of
-Eq. (14).  We therefore
+``eps_cl``.  We therefore
 
 1. minimise :math:`\\varepsilon_{\\rm cl}(\\theta_A,\\theta_B)` from a
    deterministic set of starting angles (a coarse grid plus the analytic
    ``h = 0`` solution and the uniform solution), then
 2. polish the best candidate with a Newton-type root finder applied directly to
-   Eqs. (16)-(17), and
+   the saddle-point equations, and
 3. report the residual and the Hessian eigenvalues so that the caller can verify
    both convergence and local stability.
 
@@ -32,6 +32,9 @@ At ``h = 0`` the two Néel solutions ``(theta, pi - theta)`` and
 ``(pi - theta, theta)`` are degenerate.  We always return the branch with
 ``c_A >= c_B``, i.e. ``m_s >= 0``.  The same convention is applied at finite
 ``h``, so the staggered magnetization returned by this module is non-negative.
+With a staggered field ``h_s != 0`` the sublattices are inequivalent and the
+labels are **not** swapped: the branch is whatever the search (or the seed,
+when ``coarse_grid=0``) converges to.
 
 Units
 -----
@@ -91,19 +94,19 @@ class SaddlePointResult:
     m_A, m_B:
         Longitudinal sublattice magnetizations ``cos(theta_mu)``.
     m_uniform:
-        ``(m_A + m_B) / 2``, article Eq. (18).
+        ``(m_A + m_B) / 2``.
     m_staggered:
-        ``(m_A - m_B) / 2``, article Eq. (19).
+        ``(m_A - m_B) / 2``.
     m_transverse:
-        ``(s_A + s_B) / 2``, article Eq. (20).
+        ``(s_A + s_B) / 2``.
     energy:
-        Classical energy per lattice site, article Eq. (14).
+        Classical energy per lattice site.
     converged:
         True when ``residual <= tol``.
     residual:
-        Euclidean norm of the pair of left-hand sides of Eqs. (16)-(17).
+        Euclidean norm of the pair of left-hand sides of the saddle-point equations.
     hessian_eigenvalues:
-        Eigenvalues of the ``(theta_A, theta_B)`` Hessian of Eq. (14); both
+        Eigenvalues of the ``(theta_A, theta_B)`` Hessian of the classical energy eps_cl; both
         positive means a local minimum (locally stable saddle point).
     is_local_minimum:
         Convenience flag derived from ``hessian_eigenvalues``.
@@ -162,16 +165,17 @@ def _build_result(
     tol: float,
 ) -> SaddlePointResult:
     """Assemble a :class:`SaddlePointResult` from a pair of angles."""
-    J, h, Omega, z = params.J, params.h, params.Omega, params.z
+    J, h, Omega, z, h_s = params.J, params.h, params.Omega, params.z, params.h_s
 
     # Convention: the branch with the larger cos(theta) is labelled A (m_s >= 0).
-    if math.cos(theta_B) > math.cos(theta_A):
+    # Only meaningful while the sublattices are equivalent, i.e. at h_s = 0.
+    if h_s == 0.0 and math.cos(theta_B) > math.cos(theta_A):
         theta_A, theta_B = theta_B, theta_A
 
     m_A, m_B = sublattice_magnetizations(theta_A, theta_B)
-    r_A, r_B = saddle_point_residuals(theta_A, theta_B, J, h, Omega, z)
+    r_A, r_B = saddle_point_residuals(theta_A, theta_B, J, h, Omega, z, h_s=h_s)
     residual = float(math.hypot(float(r_A), float(r_B)))
-    hess = energy_hessian(theta_A, theta_B, J, h, Omega, z)
+    hess = energy_hessian(theta_A, theta_B, J, h, Omega, z, h_s=h_s)
     eigenvalues = np.linalg.eigvalsh(hess)
 
     return SaddlePointResult(
@@ -182,7 +186,7 @@ def _build_result(
         m_uniform=float(uniform_magnetization(m_A, m_B)),
         m_staggered=float(staggered_magnetization(m_A, m_B)),
         m_transverse=float(transverse_magnetization(theta_A, theta_B)),
-        energy=float(classical_energy(theta_A, theta_B, J, h, Omega, z)),
+        energy=float(classical_energy(theta_A, theta_B, J, h, Omega, z, h_s=h_s)),
         converged=bool(residual <= tol),
         residual=residual,
         hessian_eigenvalues=(float(eigenvalues[0]), float(eigenvalues[1])),
@@ -205,18 +209,18 @@ def analytic_saddle_point_h0(
     spin: float = 0.5,
     lattice_constant: float = 1.0,
 ) -> SaddlePointResult:
-    """Closed-form saddle point at ``h = 0``, article Sec. IV A.
+    """Closed-form saddle point at ``h = 0``.
 
     In the ordered (canted Néel) phase the configuration is parameterised by
-    Eqs. (21)-(22), ``n_A = (s, 0, c)`` and ``n_B = (s, 0, -c)``, i.e.
-    ``theta_B = pi - theta_A``.  Minimising Eq. (23) gives Eq. (25)
+    ``n_A = (s, 0, c)`` and ``n_B = (s, 0, -c)``, i.e.
+    ``theta_B = pi - theta_A``.  Minimising the ``h = 0`` classical energy gives
 
     .. math::  \\sin\\theta = \\frac{\\Omega}{zJ}, \\qquad \\Omega < zJ,
 
-    hence Eq. (26) :math:`m_s = \\sqrt{1 - (\\Omega/zJ)^2}` and Eq. (28)
+    hence :math:`m_s = \\sqrt{1 - (\\Omega/zJ)^2}` and
     :math:`m_x = \\Omega/(zJ)`.  For ``Omega >= zJ`` the minimum saturates at
     ``theta = pi/2`` (fully transverse-polarized state), so ``m_s = 0`` and
-    ``m_x = 1``.  The order parameter vanishes at Eq. (30),
+    ``m_x = 1``.  The order parameter vanishes at the semiclassical critical field
     :math:`\\Omega_c^{(0)} = zJ`.
 
     Returns
@@ -226,13 +230,13 @@ def analytic_saddle_point_h0(
     params = ModelParameters(
         J=J, h=0.0, Omega=Omega, spin=spin, z=z, lattice_constant=lattice_constant
     )
-    s = min(Omega / (z * J), 1.0)  # Eq. (25), saturating in the polarized regime
+    s = min(Omega / (z * J), 1.0)  # sin(theta) = Omega/zJ, saturating in the polarized regime
     theta = math.asin(s)
     return _build_result(theta, math.pi - theta, params, method="analytic", tol=1e-12)
 
 
 def critical_transverse_field(J: float, z: int = HONEYCOMB_COORDINATION_NUMBER) -> float:
-    """Semiclassical critical field at ``h = 0``, article Eq. (30): ``Omega_c = z J``."""
+    """Semiclassical critical field at ``h = 0``: ``Omega_c = z J``."""
     return float(z * J)
 
 
@@ -243,7 +247,7 @@ def classify_regime(
     *,
     tol: float = 1e-12,
 ) -> Regime:
-    """Classify the ``h = 0`` regime relative to ``Omega_c = z J`` (article Eq. (30)).
+    """Classify the ``h = 0`` regime relative to ``Omega_c = z J``.
 
     Returns ``"neel"`` for ``0 <= Omega < Omega_c``, ``"critical"`` at
     ``Omega = Omega_c`` (within ``tol``), and ``"polarized"`` above it.
@@ -278,7 +282,7 @@ def _initial_guesses(
     # Uniform candidates: fully polarized along +z, -z and along +x.
     guesses.extend([(0.0, 0.0), (math.pi, math.pi), (math.pi / 2, math.pi / 2)])
 
-    # Uniform solution of Eq. (34) is unknown in closed form; a coarse grid on
+    # Uniform solution of s (h - zJ c) = Omega c is unknown in closed form; a coarse grid on
     # [0, pi]^2 makes the search independent of the parameter values.
     grid = np.linspace(0.0, math.pi, coarse)
     guesses.extend((float(a), float(b)) for a in grid for b in grid)
@@ -296,8 +300,9 @@ def solve_saddle_point(
     lattice_constant: float = 1.0,
     tol: float = 1e-10,
     coarse_grid: int = 9,
+    h_s: float = 0.0,
 ) -> SaddlePointResult:
-    """Solve Eqs. (16)-(17) numerically and return the global-minimum branch.
+    """Solve the saddle-point equations numerically and return the global-minimum branch.
 
     Parameters
     ----------
@@ -315,11 +320,17 @@ def solve_saddle_point(
         decide positivity of the Hessian eigenvalues.  The default ``1e-10`` is
         comfortably above what the Newton polish achieves away from the critical
         point (``~1e-15``) but still meaningful exactly at ``Omega = zJ``, where
-        the Jacobian of Eqs. (16)-(17) becomes singular (the soft mode of
-        Eq. (67)) and full double precision is not attainable.
+        the Jacobian of the saddle-point equations becomes singular (the soft mode at
+        Gamma) and full double precision is not attainable.
     coarse_grid:
         Linear size of the coarse starting grid on ``[0, pi]^2``.  ``0`` disables
         the multi-start search.
+    h_s:
+        Staggered longitudinal field (see :mod:`qih.model.hamiltonian`),
+        default ``0``.  With ``h_s != 0`` the ``m_s >= 0`` relabelling is
+        disabled; combine ``initial_guess`` with ``coarse_grid=0`` to stay on
+        a chosen Néel branch (needed for ``-df/dh_s`` at ``h = 0``, where the
+        two branches are degenerate).
 
     Returns
     -------
@@ -328,31 +339,32 @@ def solve_saddle_point(
     Notes
     -----
     The angles are unconstrained during the optimisation and are reduced modulo
-    ``2 pi`` at the end, which leaves the coherent state (Eq. (5)) unchanged.
-    For ``Omega > 0`` the energy Eq. (14) strictly prefers ``sin(theta) > 0``, so
+    ``2 pi`` at the end, which leaves the coherent state unchanged.
+    For ``Omega > 0`` the classical energy eps_cl strictly prefers ``sin(theta) > 0``, so
     the returned angles lie in ``[0, pi]``; at ``Omega = 0`` the sign of
     ``sin(theta)`` is degenerate and either representative may be returned.
     """
     params = ModelParameters(
-        J=J, h=h, Omega=Omega, spin=spin, z=z, lattice_constant=lattice_constant
+        J=J, h=h, Omega=Omega, spin=spin, z=z, lattice_constant=lattice_constant, h_s=h_s
     )
+    h_A, h_B = h + h_s, h - h_s  # sublattice-resolved longitudinal fields
 
     def objective(x: NDArray[np.float64]) -> float:
-        return float(classical_energy(x[0], x[1], J, h, Omega, z))
+        return float(classical_energy(x[0], x[1], J, h, Omega, z, h_s=h_s))
 
     def gradient(x: NDArray[np.float64]) -> NDArray[np.float64]:
         cA, sA = math.cos(x[0]), math.sin(x[0])
         cB, sB = math.cos(x[1]), math.sin(x[1])
         return np.array(
             [
-                -0.5 * z * J * sA * cB + 0.5 * h * sA - 0.5 * Omega * cA,
-                -0.5 * z * J * sB * cA + 0.5 * h * sB - 0.5 * Omega * cB,
+                -0.5 * z * J * sA * cB + 0.5 * h_A * sA - 0.5 * Omega * cA,
+                -0.5 * z * J * sB * cA + 0.5 * h_B * sB - 0.5 * Omega * cB,
             ],
             dtype=float,
         )
 
     def residual_vector(x: NDArray[np.float64]) -> NDArray[np.float64]:
-        r_A, r_B = saddle_point_residuals(x[0], x[1], J, h, Omega, z)
+        r_A, r_B = saddle_point_residuals(x[0], x[1], J, h, Omega, z, h_s=h_s)
         return np.array([float(r_A), float(r_B)], dtype=float)
 
     def residual_jacobian(x: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -360,17 +372,17 @@ def solve_saddle_point(
         cB, sB = math.cos(x[1]), math.sin(x[1])
         return np.array(
             [
-                [cA * (h - z * J * cB) + Omega * sA, sA * z * J * sB],
-                [sB * z * J * sA, cB * (h - z * J * cA) + Omega * sB],
+                [cA * (h_A - z * J * cB) + Omega * sA, sA * z * J * sB],
+                [sB * z * J * sA, cB * (h_B - z * J * cA) + Omega * sB],
             ],
             dtype=float,
         )
 
     # Energy scale used to make the acceptance thresholds dimensionally sane.
-    scale = max(z * J, abs(h), Omega, 1.0)
+    scale = max(z * J, abs(h) + abs(h_s), Omega, 1.0)
 
     def polish(x: NDArray[np.float64]) -> NDArray[np.float64]:
-        """Newton polish on Eqs. (16)-(17); accepted only if it truly improves.
+        """Newton polish on the saddle-point equations; accepted only if it truly improves.
 
         The minimiser stops on the energy, whose gradient is quadratically small
         near the minimum, so it typically leaves a residual around ``1e-9``.
@@ -427,8 +439,8 @@ class TransverseFieldScan:
     """Result of a sweep in the transverse field at fixed ``J`` and ``h``.
 
     All arrays share the shape of :attr:`Omega`.  ``m_staggered_analytic`` is
-    filled from article Eq. (27) only when ``h == 0``; otherwise it is ``NaN``
-    (the article gives no closed form for finite ``h``).
+    filled from the closed-form h = 0 order parameter only when ``h == 0``; otherwise it is ``NaN``
+    (there is no closed form for finite ``h``).
     """
 
     Omega: NDArray[np.float64]
@@ -456,7 +468,7 @@ class TransverseFieldScan:
 
     @property
     def critical_field(self) -> float:
-        """``Omega_c = z J`` (article Eq. (30)); exact only at ``h = 0``."""
+        """``Omega_c = z J``; exact only at ``h = 0``."""
         return critical_transverse_field(self.J, self.z)
 
     def estimated_critical_field(self, threshold: float = 1e-8) -> float:
@@ -523,7 +535,7 @@ def scan_transverse_field(
         values on ``[omega_min, omega_max]`` is used, with ``omega_max``
         defaulting to ``1.5 * z * J`` so that the sweep brackets the transition.
     method:
-        ``"numeric"`` solves Eqs. (16)-(17) at every point; ``"analytic"`` uses
+        ``"numeric"`` solves the saddle-point equations at every point; ``"analytic"`` uses
         the closed-form ``h = 0`` solution and requires ``h == 0``.
     tol, coarse_grid:
         Forwarded to :func:`solve_saddle_point`.
@@ -546,7 +558,7 @@ def scan_transverse_field(
         raise ValueError("Omega must be non-negative")
 
     if method == "analytic" and h != 0.0:
-        raise ValueError("the analytic solution of Sec. IV A is only valid at h = 0")
+        raise ValueError("the analytic solution of the h = 0 saddle point is only valid at h = 0")
 
     n = omegas.size
     arrays = {
@@ -595,7 +607,7 @@ def scan_transverse_field(
         converged[i] = res.converged
 
     if h == 0.0:
-        # Article Eq. (27): m_s = sqrt(1 - (Omega / zJ)^2) below Omega_c, 0 above.
+        # m_s = sqrt(1 - (Omega / zJ)^2) below Omega_c, 0 above.
         ratio = np.clip(omegas / (z * J), 0.0, 1.0)
         analytic_ms = np.sqrt(1.0 - ratio**2)
     else:
@@ -619,7 +631,7 @@ def scan_transverse_field(
         z=int(z),
         method=method,
         metadata={
-            "equations": "article Eqs. (16)-(17); analytic reference Eq. (27)",
+            "equations": "saddle-point equations; analytic reference: closed-form h = 0 order parameter",
             "critical_field_analytic": critical_transverse_field(J, z),
             "tol": tol,
             "coarse_grid": coarse_grid,
@@ -636,13 +648,13 @@ def scan_transverse_field(
 class InstabilityLine:
     """Parametric semiclassical instability line in the ``(h, Omega)`` plane.
 
-    Article Eqs. (36)-(38):
+    Instability line:
 
     .. math::
 
         \\Omega_c = z J s^3, \\qquad h_c = z J c (1 + s^2), \\qquad c = \\sqrt{1 - s^2},
 
-    with ``0 <= s <= 1``.  Endpoints (Eqs. (41)-(42)) are ``(h_c, Omega_c) =
+    with ``0 <= s <= 1``.  Endpoints are ``(h_c, Omega_c) =
     (zJ, 0)`` at ``s = 0`` and ``(0, zJ)`` at ``s = 1``.
     """
 
@@ -671,20 +683,20 @@ def instability_line(
     z: int = HONEYCOMB_COORDINATION_NUMBER,
     points: int = 401,
 ) -> InstabilityLine:
-    """Sample the parametric instability line of article Eqs. (36)-(38).
+    """Sample the parametric instability line.
 
     The line marks where the antisymmetric Hessian eigenvalue of the uniform
-    solution vanishes (Eq. (B3)-(B5)), i.e. where the uniform state becomes
+    solution vanishes, i.e. where the uniform state becomes
     unstable against a staggered distortion.
     """
     if points < 2:
         raise ValueError("points must be at least 2")
     s = np.linspace(0.0, 1.0, int(points))
-    c = np.sqrt(np.clip(1.0 - s**2, 0.0, None))  # Eq. (38)
+    c = np.sqrt(np.clip(1.0 - s**2, 0.0, None))  # c = sqrt(1 - s^2)
     return InstabilityLine(
         s=s,
-        h_c=z * J * c * (1.0 + s**2),  # Eq. (37)
-        Omega_c=z * J * s**3,  # Eq. (36)
+        h_c=z * J * c * (1.0 + s**2),  # h_c = zJ c (1 + s^2)
+        Omega_c=z * J * s**3,  # Omega_c = zJ s^3
         J=float(J),
         z=int(z),
     )

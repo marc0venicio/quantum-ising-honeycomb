@@ -1,4 +1,4 @@
-"""Gaussian (one-loop) fluctuation spectrum, article Sec. V."""
+"""Gaussian (one-loop) fluctuation spectrum."""
 
 from .dispersion import (
     DispersionResult,

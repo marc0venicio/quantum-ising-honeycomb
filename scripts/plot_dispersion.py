@@ -3,11 +3,11 @@
 
 Produces:
 
-* ``dispersion.png``            — ``omega_pm`` along ``Gamma-K-M-Gamma`` (article Eq. (56));
+* ``dispersion.png``            — ``omega_pm`` along ``Gamma-K-M-Gamma``;
 * ``dispersion_family.png``     — the same for several ``Omega/J``, showing the soft mode;
 * ``brillouin_zone.png``        — the zone with ``Gamma``, ``K``, ``K'``, ``M``;
-* ``structure_factor.png``      — ``|gamma_k|`` over the zone (article Eq. (53));
-* ``gap.png``                   — ``Delta(Omega)`` (article Eq. (66));
+* ``structure_factor.png``      — ``|gamma_k|`` over the zone;
+* ``gap.png``                   — ``Delta(Omega)``;
 * ``dispersion.csv``            — the tabulated bands with metadata.
 
 Example
@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
             "alpha_A": result.couplings.alpha_A,
             "alpha_B": result.couplings.alpha_B,
             "K": result.couplings.K,
-            "equations": "article Eq. (56); couplings Eqs. (46)-(48)",
+            "equations": "Gaussian dispersion omega_pm; couplings alpha_A, alpha_B, K",
         },
     )
     for output_path in save_table(table, args.output, args.formats):

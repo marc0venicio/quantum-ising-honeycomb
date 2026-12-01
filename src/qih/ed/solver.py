@@ -1,4 +1,4 @@
-"""Exact Diagonalization of article Eq. (1) on periodic honeycomb clusters.
+"""Exact Diagonalization of the model Hamiltonian on periodic honeycomb clusters.
 
 What is computed
 ----------------
@@ -9,27 +9,26 @@ eigenpairs of the many-body Hamiltonian are obtained by Lanczos
 quantities are evaluated **exactly** (up to Lanczos convergence):
 
 * energy per site ``e_0 = E_0 / N``;
-* excitation gap ``Delta_N = E_1 - E_0`` (finite-size analogue of Eq. (66));
+* excitation gap ``Delta_N = E_1 - E_0`` (finite-size analogue of the Gaussian gap);
 * staggered-magnetization moments ``<m_s^2>``, ``<m_s^4>`` with
-  ``m_s = (1/N) sum_i epsilon_i sigma^z_i`` (finite-cluster version of Eq. (19);
+  ``m_s = (1/N) sum_i epsilon_i sigma^z_i`` (finite-cluster version of the saddle-point ``m_s``;
   ``<m_s>`` itself vanishes on a finite cluster at ``h = 0`` because the ground
   state is symmetric under the global spin flip, so the order parameter is
   estimated from ``sqrt(<m_s^2>)``);
 * Binder cumulant ``U = 1 - <m_s^4> / (3 <m_s^2>^2)``;
-* transverse magnetization ``m_x = (1/N) <sum_i sigma^x_i>`` (Eq. (20));
+* transverse magnetization ``m_x = (1/N) <sum_i sigma^x_i>``;
 * the ``sigma^z`` structure factor ``S(k) = (1/N) <|sum_i e^{i k r_i} sigma^z_i|^2>``;
 * the fidelity susceptibility
   ``chi_F = (2/N) [1 - |<0(Omega - d/2)|0(Omega + d/2)>|] / d^2``.
 
-Relation to the article
------------------------
-These are the quantities the article names (Sec. XIV) as the natural
-benchmarks for its saddle-point predictions, Eqs. (119)-(122), summarised in
-:func:`qih.ed.benchmarks`.  On a finite cluster:
+Relation to the saddle-point theory
+-----------------------------------
+These are the natural benchmarks for the saddle-point predictions,
+summarised in :func:`qih.ed.benchmarks`.  On a finite cluster:
 
 * in the ordered phase the gap ``Delta_N`` closes exponentially with ``N``
-  (tunnelling between the two Néel states), so it is **not** the Gaussian gap of
-  Eq. (66) — the latter corresponds to the second excitation of the symmetric
+  (tunnelling between the two Néel states), so it is **not** the Gaussian gap
+  ``Delta = 2 sqrt((zJ)^2 - Omega^2)`` — the latter corresponds to the second excitation of the symmetric
   sector; the comparison that makes sense is ``Delta_N`` vs. ``Omega`` *across
   clusters*, where the crossover to a finite gap marks the transition;
 * ``sqrt(<m_s^2>)`` overestimates ``m_s`` for small ``N`` and must be
@@ -84,7 +83,7 @@ class GroundStateResult:
     """Lowest eigenpairs of one cluster at one parameter point.
 
     At ``h = 0`` the global spin flip ``P = prod_i sigma^x_i`` commutes with
-    Eq. (1) and the diagonalisation is done **per parity sector**:
+    the model Hamiltonian and the diagonalisation is done **per parity sector**:
     ``energies`` holds the lowest ``n_eigen`` levels of the even sector (the
     ground state is even for ``Omega > 0``) and ``energy_odd`` the lowest odd
     level.  At ``h != 0`` there is no such symmetry, ``energies`` holds the
@@ -151,7 +150,7 @@ class GroundStateResult:
 
 
 class ExactDiagonalization:
-    """Exact Diagonalization of Eq. (1) on a periodic honeycomb cluster.
+    """Exact Diagonalization of the model Hamiltonian on a periodic honeycomb cluster.
 
     Parameters
     ----------
@@ -314,7 +313,7 @@ class ExactDiagonalization:
         return float(np.dot(self._psi2(), mz))
 
     def transverse_magnetization(self) -> float:
-        """``m_x = (1/N) <sum_i sigma^x_i>``, finite-cluster analogue of Eq. (20)."""
+        """``m_x = (1/N) <sum_i sigma^x_i>``, finite-cluster analogue of the transverse magnetisation m_x."""
         psi = self.ground_state().ground_state
         return self.hamiltonian.expectation_transverse(psi) / self.cluster.n_sites
 
@@ -525,8 +524,8 @@ def scan_transverse_field_ed(
             "n_eigen": 2,
             **{f"cluster_{k}": v for k, v in cluster.as_dict().items()},
             "equations": (
-                "article Eq. (1) diagonalised exactly; observables compared with "
-                "Eqs. (19)-(20), (66), (119)-(122)"
+                "the model Hamiltonian diagonalised exactly; observables compared with "
+                "the saddle-point benchmarks (m_s, m_x and the Gaussian gap)"
             ),
         },
     )

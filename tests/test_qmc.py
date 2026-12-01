@@ -3,7 +3,7 @@
 Checks the Suzuki–Trotter couplings, the Wolff kernel against exactly solvable
 limits (single spin, Ising ring, classical honeycomb Ising at ``M = 1``), the
 error analysis, and the full simulation against the exact thermal expectation
-values of article Eq. (1) on small clusters, after extrapolating ``delta_tau -> 0``.
+values of the model Hamiltonian on small clusters, after extrapolating ``delta_tau -> 0``.
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ def test_wolff_ring_reproduces_the_transfer_matrix():
 @pytest.mark.parametrize("beta", [0.4, 0.9])
 def test_classical_limit_matches_the_exact_honeycomb_ising_cluster(beta):
     """``M = 1`` is the classical honeycomb Ising model at ``K = beta J``: compare with the
-    exact thermal trace of Eq. (1) at ``Omega = 0`` on the same 2x2 cluster."""
+    exact thermal trace of the model Hamiltonian at ``Omega = 0`` on the same 2x2 cluster."""
     cluster = HoneycombCluster(2, 2)
     ref = exact_thermal_reference(cluster, J=1.0, Omega=0.0, beta=beta)
     res = run_qmc(cluster, J=1.0, Omega=0.0, beta=beta, n_slices=1, n_thermalization=500,
@@ -121,7 +121,7 @@ def test_classical_binder_cumulants_cross_near_the_honeycomb_critical_point():
 
 
 # ---------------------------------------------------------------------------
-# Full simulation against exact thermal values of Eq. (1)
+# Full simulation against exact thermal values of the model Hamiltonian
 # ---------------------------------------------------------------------------
 
 

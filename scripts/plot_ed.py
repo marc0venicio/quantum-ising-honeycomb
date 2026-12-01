@@ -8,8 +8,7 @@
     python scripts/plot_ed.py --clusters 2x2 2x3 3x3 --load results/ed_scan_N24.json --output results/
 
 Writes ``ed_scan_N<sites>.{csv,json}`` per cluster, ``ed_scan.png`` with the
-six-panel comparison against the saddle-point benchmarks of article
-Eqs. (120)-(122) and the one-loop energy of Eq. (83), and prints the
+six-panel comparison against the saddle-point benchmarks and the one-loop ground-state energy, and prints the
 cluster-size estimates of ``Omega_c`` (fidelity peak).
 """
 
@@ -50,7 +49,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="skip the fidelity susceptibility (2 extra diagonalisations per point)")
     parser.add_argument("--fidelity-delta", type=float, default=1e-3)
     parser.add_argument("--one-loop", action="store_true",
-                        help="also draw the one-loop energy of Eq. (83) (BZ integral per point)")
+                        help="also draw the one-loop ground-state energy (BZ integral per point)")
     parser.add_argument("--grid-size", type=int, default=64, help="BZ grid for --one-loop")
     parser.add_argument("--load", type=Path, nargs="*", default=[],
                         help="JSON tables of previously computed scans to include in the figure")

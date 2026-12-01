@@ -2,9 +2,9 @@
 
 Protocol of the monograph, Sec. 4.4 ("Estudos de convergência"): at the
 semiclassical critical field ``Omega = 3J`` and low temperature, compute the
-one-loop specific heat per site, article Eq. (88), on shifted grids of
+one-loop specific heat per site, on shifted grids of
 increasing size ``N_k`` and compare with the analytic low-temperature amplitude
-of article Eq. (93), ``C_V/A = 3 zeta(3) T^2 / (pi v_c^2)`` (converted to
+of the critical specific-heat amplitude, ``C_V/A = 3 zeta(3) T^2 / (pi v_c^2)`` (converted to
 per site with the area ``A_cell / 2``).  The error ``E_{N_k} = |C_V^{(N_k)} -
 C_V^{an}|`` is reported for two temperatures so that the residual of the
 asymptotic formula itself (``T -> 0``) can be separated from the grid error.
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(f"T={T:<6} N_k={n:<5} C_V={cv:.6e} C_V^an={cv_an:.6e} E={err:.3e} E/C_V^an={err/cv_an:.3e}", flush=True)
         # The error saturates at the residual of the asymptotic formula (finite-T
-        # corrections to Eq. (93)).  Report that plateau, the grid at which it is
+        # corrections to the critical specific-heat amplitude).  Report that plateau, the grid at which it is
         # reached, and a local slope only on points well above the plateau.
         plateau = errs[-1]
         above = [(n, e) for n, e in zip(args.grids, errs) if e > 10.0 * plateau]
@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "git_commit": git_commit(),
         "parameters": {"J": J, "h": 0.0, "Omega": OMEGA_C, "z": Z, "grid": "shifted (Monkhorst-Pack half step)"},
-        "analytic_formula": "C_V/N = (A_cell/2) * 3 zeta(3) T^2 / (pi v_c^2), article Eq. (93); v_c = 3 J a",
+        "analytic_formula": "C_V/N = (A_cell/2) * 3 zeta(3) T^2 / (pi v_c^2); v_c = 3 J a",
         "v_c": mode_velocity(J, OMEGA_C, lattice.lattice_constant, Z),
         "area_per_site": lattice.unit_cell_area / 2.0,
     }

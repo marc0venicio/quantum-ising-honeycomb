@@ -1,7 +1,7 @@
 """Plots of Exact-Diagonalization scans next to the saddle-point benchmarks.
 
 Consumes :class:`qih.ed.EDScan` objects (one per cluster) and the closed forms
-of article Eqs. (120)-(122) supplied by the caller; performs no physics.
+of the saddle-point benchmarks supplied by the caller; performs no physics.
 """
 
 from __future__ import annotations
@@ -33,14 +33,14 @@ def plot_ed_order_parameter(
     critical_field: float | None = None,
     ax: Axes | None = None,
 ) -> tuple[Figure, Axes]:
-    """``sqrt(<m_s^2>)`` per cluster against Eq. (120)."""
+    """``sqrt(<m_s^2>)`` per cluster against the m_s benchmark."""
     fig, ax = new_axes(ax, figsize=(6.0, 4.0))
     for color, scan in zip(_cluster_colors(len(scans)), scans):
         ax.plot(scan.omega_over_J, scan.m_staggered_rms, color=color, marker="o", markersize=3,
                 label=rf"ED, $N = {scan.n_sites}$")
     if saddle_point_m_s is not None and omega_grid is not None:
         ax.plot(omega_grid, saddle_point_m_s, color="k", linestyle="--",
-                label=r"saddle point, Eq. (120)")
+                label=r"saddle point")
     if critical_field is not None:
         mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
@@ -59,17 +59,17 @@ def plot_ed_energy(
     critical_field: float | None = None,
     ax: Axes | None = None,
 ) -> tuple[Figure, Axes]:
-    """Ground-state energy per site: ED clusters, Eq. (23) and the one-loop Eq. (83)."""
+    """Ground-state energy per site: ED clusters, the classical energy and the one-loop energy."""
     fig, ax = new_axes(ax, figsize=(6.0, 4.0))
     for color, scan in zip(_cluster_colors(len(scans)), scans):
         ax.plot(scan.omega_over_J, scan.energy_per_site / scan.J, color=color, marker="o",
                 markersize=3, label=rf"ED, $N = {scan.n_sites}$")
     if omega_grid is not None and saddle_point_energy is not None:
         ax.plot(omega_grid, saddle_point_energy, color="k", linestyle="--",
-                label=r"$\varepsilon_{\rm cl}$, Eq. (23)")
+                label=r"$\varepsilon_{\rm cl}$")
     if omega_grid is not None and one_loop_energy is not None:
         ax.plot(omega_grid, one_loop_energy, color="0.5", linestyle=":",
-                label=r"one loop, Eq. (83) at $T=0$")
+                label=r"one loop, $T=0$")
     if critical_field is not None:
         mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
@@ -105,7 +105,7 @@ def plot_ed_summary(
     for color, scan in zip(colors, scans):
         ax.plot(scan.omega_over_J, scan.m_transverse, color=color, marker="o", markersize=3,
                 label=rf"ED, $N = {scan.n_sites}$")
-    ax.plot(omega_grid, saddle_point_m_x, color="k", linestyle="--", label="Eq. (121)")
+    ax.plot(omega_grid, saddle_point_m_x, color="k", linestyle="--", label="saddle point")
     mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
     ax.set_ylabel(r"$m_x$")
@@ -120,7 +120,7 @@ def plot_ed_summary(
             ax.plot(scan.omega_over_J, scan.gap_even / scan.J, color=color, linestyle=":",
                     linewidth=1.2)
     ax.plot([], [], color="0.4", linestyle=":", linewidth=1.2, label=r"ED $E_1^{\rm even} - E_0^{\rm even}$")
-    ax.plot(omega_grid, saddle_point_gap, color="k", linestyle="--", label=r"Gaussian $\Delta$, Eq. (122)")
+    ax.plot(omega_grid, saddle_point_gap, color="k", linestyle="--", label=r"Gaussian $\Delta$")
     mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
     ax.set_ylabel(r"$\Delta / J$")

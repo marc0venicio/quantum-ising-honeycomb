@@ -11,4 +11,4 @@ home-grown implementation. The scientific work is the convergence study in
 bond dimension and the extrapolation in circumference; both must be reported.
 
 Reference: U. Schollwöck, *The density-matrix renormalization group in the age
-of matrix product states*, Ann. Phys. **326**, 96 (2011) (article ref. [7]).
+of matrix product states*, Ann. Phys. **326**, 96 (2011).

@@ -27,7 +27,7 @@ from qih.monte_carlo import HoneycombCluster, binder_crossing, load_qmc_scan, sc
 from qih.saddle_point import analytic_saddle_point_h0, critical_transverse_field
 
 #: Blöte & Deng, Phys. Rev. E 66, 066110 (2002), honeycomb TFIM with Pauli
-#: matrices, to be verified against the article convention before quoting.
+#: matrices, to be verified against the Pauli convention of this package before quoting.
 LITERATURE_OMEGA_C = 2.1325
 
 

@@ -1,9 +1,9 @@
-"""Symbolic (SymPy) verification of the algebraic identities of the monograph's Chapter 3.
+"""Symbolic (SymPy) verification of the algebraic identities of the saddle point and Gaussian fluctuations.
 
 Each test checks one identity exactly, as a polynomial/trigonometric identity, with
 no numerical evaluation.  The same checks, with printed output, are in
-``notebooks/06_verificacao_simbolica.ipynb``.  Equation numbers refer to the V2
-labels of the monograph (``monografia/v2``) and, where noted, to the article.
+``notebooks/06_verificacao_simbolica.ipynb``.  Each identity is named after the
+quantity it checks.
 """
 
 from __future__ import annotations
@@ -19,30 +19,29 @@ s, c = sp.sin(th), sp.cos(th)
 # Section 3.1: classical energy, saddle-point equations, Hessian
 # ---------------------------------------------------------------------------
 
-eps_cl = z * J / 2 * cA * cB - h / 2 * (cA + cB) - Om / 2 * (sA + sB)  # Eq. (3.2)
-alpha_A = -z * J * cA * cB + h * cA + Om * sA  # Eq. (3.6)
+eps_cl = z * J / 2 * cA * cB - h / 2 * (cA + cB) - Om / 2 * (sA + sB)  # classical energy per site
+alpha_A = -z * J * cA * cB + h * cA + Om * sA  # diagonal Hessian coupling
 alpha_B = -z * J * cA * cB + h * cB + Om * sB
 K = J * sA * sB
 
 
 def test_saddle_point_equations_are_the_stationarity_conditions():
-    """+2 d(eps)/d(theta_A) = s_A (h - zJ c_B) - Omega c_A  (Eq. (3.3) -> (3.4)).
+    """+2 d(eps)/d(theta_A) = s_A (h - zJ c_B) - Omega c_A  (saddle-point equations).
 
-    Note: the V1 text says "multiplicando por -2"; the factor is +2 (the V1 Eq. (3.3)
-    itself is correct)."""
+    Note: the factor is +2, not -2."""
     assert sp.simplify(2 * sp.diff(eps_cl, tA) - (sA * (h - z * J * cB) - Om * cA)) == 0
     assert sp.simplify(2 * sp.diff(eps_cl, tB) - (sB * (h - z * J * cA) - Om * cB)) == 0
 
 
 def test_hessian_matches_fluctuation_couplings():
-    """Hessian of eps_cl = (1/2) [[alpha_A, zK], [zK, alpha_B]]  (Eqs. (3.5)-(3.6))."""
+    """Hessian of eps_cl = (1/2) [[alpha_A, zK], [zK, alpha_B]]  (Hessian of the classical energy)."""
     H = sp.hessian(eps_cl, (tA, tB))
     target = sp.Rational(1, 2) * sp.Matrix([[alpha_A, z * K], [z * K, alpha_B]])
     assert sp.simplify(H - target) == sp.zeros(2, 2)
 
 
 def test_alpha_equals_omega_over_sine_on_the_saddle():
-    """On a stationary point, alpha_A = Omega / s_A  (article Eq. (49))."""
+    """On a stationary point, alpha_A = Omega / s_A."""
     saddle_A = sA * (h - z * J * cB) - Om * cA  # = 0 on the saddle
     # s_A alpha_A - Omega = c_A * (saddle equation), hence vanishes on the saddle
     assert sp.simplify(sA * alpha_A - Om - cA * saddle_A) == 0
@@ -52,7 +51,7 @@ def test_alpha_equals_omega_over_sine_on_the_saddle():
 # Section 3.1.1: exact solution at h = 0
 # ---------------------------------------------------------------------------
 
-eps_AF = -z * J / 2 * c**2 - Om * s  # Eq. (3.8), theta_B = pi - theta_A
+eps_AF = -z * J / 2 * c**2 - Om * s  # energy on the Neel branch, theta_B = pi - theta_A
 
 
 def test_neel_energy_is_the_two_angle_energy_with_theta_B_equal_pi_minus_theta_A():
@@ -61,7 +60,7 @@ def test_neel_energy_is_the_two_angle_energy_with_theta_B_equal_pi_minus_theta_A
 
 def test_h0_stationarity_and_curvature():
     """d eps/d theta = cos(theta)(zJ sin(theta) - Omega); curvature zJ(1-s^2) on the canted
-    state and Omega - zJ on the polarized one  (Eqs. (3.9)-(3.11))."""
+    state and Omega - zJ on the polarized one  (h = 0 solution)."""
     d1 = sp.diff(eps_AF, th)
     assert sp.simplify(d1 - c * (z * J * s - Om)) == 0
     d2 = sp.diff(eps_AF, th, 2)
@@ -77,7 +76,7 @@ def test_h0_stationarity_and_curvature():
 
 
 def test_antisymmetric_hessian_eigenvalue_and_instability_line():
-    """lambda_- = (1/2)(-zJ + h c + Omega s) on the uniform solution (Eq. (3.15)); solving
+    """lambda_- = (1/2)(-zJ + h c + Omega s) on the uniform solution (antisymmetric Hessian eigenvalue); solving
     s(h - zJc) = Omega c and hc + Omega s = zJ gives h_c = zJ c (1+s^2), Omega_c = zJ s^3."""
     H = sp.hessian(eps_cl, (tA, tB)).subs({tA: th, tB: th})
     lam_minus = (sp.Matrix([1, -1]).T * H * sp.Matrix([1, -1]))[0] / 2
@@ -97,7 +96,7 @@ lam = sp.symbols("lambda")  # bookkeeping parameter: x -> lam x, y -> lam y
 
 
 def n_vec(theta, x, y):
-    """Eq. (3.21): unit vector near n0 = (sin theta, 0, cos theta) to second order."""
+    """Fluctuation vector: unit vector near n0 = (sin theta, 0, cos theta) to second order."""
     n0 = sp.Matrix([sp.sin(theta), 0, sp.cos(theta)])
     e_th = sp.Matrix([sp.cos(theta), 0, -sp.sin(theta)])
     e_ph = sp.Matrix([0, 1, 0])
@@ -117,7 +116,7 @@ def test_fluctuation_vector_is_unit_to_second_order():
 
 
 def test_second_order_bond_and_field_terms():
-    """Eqs. (3.23)-(3.24)."""
+    """Second-order bond and field terms of the quadratic expansion."""
     nA, nB = n_vec(tA, xi, yi), n_vec(tB, xj, yj)
     bond = J * nA[2] * nB[2]
     bond2 = J * (sA * sB * xi * xj - (xi**2 + yi**2) / 2 * cA * cB - (xj**2 + yj**2) / 2 * cA * cB)
@@ -128,11 +127,11 @@ def test_second_order_bond_and_field_terms():
 
 def test_first_order_terms_vanish_on_the_saddle_and_quadratic_form_has_alpha_K():
     """Per site of A with z bonds: linear terms sum to the saddle equation; quadratic
-    terms give (alpha_A/2)(x^2+y^2) and K x_i x_j per bond  (Eq. (3.25))."""
+    terms give (alpha_A/2)(x^2+y^2) and K x_i x_j per bond  (quadratic Hamiltonian)."""
     nA, nB = n_vec(tA, xi, yi), n_vec(tB, xj, yj)
     per_site = z * J * nA[2] * nB[2] - h * nA[2] - Om * nA[0]  # z bonds attached to site i (j fixed at n0_B)
     lin = order(per_site, 1).subs({xj: 0, yj: 0})
-    saddle_A = sA * (h - z * J * cB) - Om * cA  # Eq. (3.4)
+    saddle_A = sA * (h - z * J * cB) - Om * cA  # saddle-point equation
     assert sp.simplify(lin - xi * saddle_A) == 0
     quad = order(per_site, 2).subs({xj: 0, yj: 0})
     assert sp.simplify(quad - alpha_A / 2 * (xi**2 + yi**2)) == 0
@@ -149,8 +148,8 @@ w2 = sp.symbols("w2")
 
 
 def test_characteristic_equation_and_branches():
-    """det(omega^2 - 4 M) with M = [[aA^2, aA K g],[aB K g*, aB^2]] gives Eq. (3.32),
-    whose roots are Eq. (3.33) (|gamma| = g real here without loss of generality)."""
+    """det(omega^2 - 4 M) with M = [[aA^2, aA K g],[aB K g*, aB^2]] gives the characteristic equation,
+    whose roots are the branches omega_pm (|gamma| = g real here without loss of generality)."""
     M = 4 * sp.Matrix([[aA**2, aA * KK * g], [aB * KK * g, aB**2]])
     poly = sp.expand((w2 * sp.eye(2) - M).det())
     target = w2**2 - 4 * (aA**2 + aB**2) * w2 + 16 * aA**2 * aB**2 - 16 * aA * aB * KK**2 * g**2
@@ -163,7 +162,7 @@ def test_characteristic_equation_and_branches():
 
 def test_h0_reduction_gap_and_dirac_point():
     """On the h = 0 saddle alpha = zJ, K = J s^2: omega_pm = 2J sqrt(z (z pm s^2 |gamma|)),
-    gap 2 sqrt((zJ)^2 - Omega^2) at Gamma, 2zJ at K  (Eqs. (3.34)-(3.36))."""
+    gap 2 sqrt((zJ)^2 - Omega^2) at Gamma, 2zJ at K."""
     s0 = sp.symbols("s0", positive=True)
     alpha = sp.simplify((z * J * (1 - s0**2) + Om * s0).subs(Om, z * J * s0))  # = zJ
     assert sp.simplify(alpha - z * J) == 0
@@ -179,7 +178,7 @@ def test_h0_reduction_gap_and_dirac_point():
 
 def test_low_energy_expansion_velocity():
     """|gamma_k|^2 = 9 - (9/2) a^2 k^2 + O(k^4) for the three deltas; omega_-^2 = Delta^2 + v^2 k^2
-    with v = 3 J a s  (Eq. (3.37))."""
+    with v = 3 J a s."""
     a, kx, ky = sp.symbols("a k_x k_y", real=True)
     deltas = [a * sp.Matrix([0, 1]), a * sp.Matrix([sp.sqrt(3) / 2, -sp.Rational(1, 2)]),
               a * sp.Matrix([-sp.sqrt(3) / 2, -sp.Rational(1, 2)])]
@@ -214,7 +213,7 @@ def test_stability_domain_s_max():
 
 
 # ---------------------------------------------------------------------------
-# Chapter 2: Berry overlap, sublattice rotation, Trotter couplings, oscillator
+# Coherent states: Berry overlap, sublattice rotation, Trotter couplings, oscillator
 # ---------------------------------------------------------------------------
 
 sx = sp.Matrix([[0, 1], [1, 0]])
@@ -223,7 +222,7 @@ sz = sp.Matrix([[1, 0], [0, -1]])
 
 
 def test_coherent_state_expectation_and_berry_overlap():
-    """<n|sigma|n> = n  and  <n|d_tau n> = -(i/2) phi_dot cos(theta)  (Eqs. (2.18), (2.25))."""
+    """<n|sigma|n> = n  and  <n|d_tau n> = -(i/2) phi_dot cos(theta)  (expectation value and Berry overlap)."""
     theta, phi, dtheta, dphi = sp.symbols("theta phi thetadot phidot", real=True)
     up = sp.Matrix([1, 0])
     ket = ((-sp.I * phi * sz / 2).exp() * (-sp.I * theta * sy / 2).exp()) * up
@@ -237,7 +236,7 @@ def test_coherent_state_expectation_and_berry_overlap():
 
 
 def test_sublattice_rotation_identities():
-    """U = i sigma^x: U sigma^z U^+ = -sigma^z, U sigma^x U^+ = sigma^x  (Eqs. (2.11)-(2.12))."""
+    """U = i sigma^x: U sigma^z U^+ = -sigma^z, U sigma^x U^+ = sigma^x  (sublattice rotation)."""
     U = sp.I * sx
     assert U * U.H == sp.eye(2)
     assert U * sz * U.H == -sz
@@ -266,13 +265,13 @@ def test_trotter_matrix_elements_and_temporal_coupling():
     assert zero((2 * Lam * sp.sinh(Kt)) ** 2 - sp.exp(-2 * a))
     M = sp.symbols("M", positive=True, integer=True)
     assert zero(sp.exp(a) ** M + sp.exp(-a) ** M - 2 * sp.cosh(M * a))
-    # derivatives used by the energy estimator, Eq. (5.9)
+    # derivatives used by the energy estimator of the QMC
     assert sp.simplify(sp.diff(sp.log(Lam), a) - sp.coth(2 * a)) == 0
     assert sp.simplify(sp.diff(Kt, a) + 1 / sp.sinh(2 * a)) == 0
 
 
 def test_harmonic_oscillator_free_energy():
-    """-T ln sum_n e^{-(n+1/2) w/T} = w/2 + T ln(1 - e^{-w/T})  (Eq. (2.29))."""
+    """-T ln sum_n e^{-(n+1/2) w/T} = w/2 + T ln(1 - e^{-w/T})."""
     w, T = sp.symbols("omega T", positive=True)
     n = sp.symbols("n", integer=True, nonnegative=True)
     q = sp.symbols("q", positive=True)
@@ -291,7 +290,7 @@ def test_harmonic_oscillator_free_energy():
 def test_euclidean_kernel_determinant_factorizes_into_the_two_branches():
     """With Phi = (x_A, y_A, x_B, y_B) and the Berry term giving the antisymmetric
     off-diagonal +-omega_n/2, 16 det K(k, omega_n) = (omega_n^2 + omega_+^2)(omega_n^2 + omega_-^2)
-    with omega_pm^2 of Eq. (3.33)."""
+    with the omega_pm^2 of the Gaussian dispersion."""
     wn = sp.symbols("omega_n", real=True)
     Kmat = sp.Matrix([
         [aA, wn / 2, KK * g, 0],
@@ -304,7 +303,7 @@ def test_euclidean_kernel_determinant_factorizes_into_the_two_branches():
     wp2 = 2 * (aA**2 + aB**2) + 2 * disc
     wm2 = 2 * (aA**2 + aB**2) - 2 * disc
     assert sp.simplify(det16 - sp.expand((wn**2 + wp2) * (wn**2 + wm2))) == 0
-    # the zeros in -omega_n^2 are the roots of the characteristic polynomial, Eq. (3.32)
+    # the zeros in -omega_n^2 are the roots of the characteristic polynomial
     char = det16.subs(wn**2, -w2)
     target = w2**2 - 4 * (aA**2 + aB**2) * w2 + 16 * aA**2 * aB**2 - 16 * aA * aB * KK**2 * g**2
     assert sp.simplify(sp.expand(char) - target) == 0

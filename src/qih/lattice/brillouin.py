@@ -3,7 +3,7 @@
 Discretisation convention
 -------------------------
 The Brillouin zone of the honeycomb lattice is a hexagon, but every quantity
-integrated in this project (the dispersions of article Eq. (56)) is periodic
+integrated in this project (the Gaussian dispersion omega_pm) is periodic
 under reciprocal-lattice translations.  The integral over the hexagon is
 therefore equal to the integral over the primitive parallelogram spanned by
 ``b_1`` and ``b_2``, which has the same area ``A_BZ``.  We sample that
@@ -24,10 +24,10 @@ Gamma-centred grid.  All ``N^2`` points carry equal weight ``1 / N^2``, so that
         = \\frac{1}{A_{\\rm BZ}} \\int_{\\rm BZ} d^2k\\, X(\\mathbf k)
         \\;\\simeq\\; \\frac{1}{N^2} \\sum_{ij} X(\\mathbf k_{ij}),
 
-which is exactly the replacement of article Eq. (84) at finite ``N_c = N^2``.
+which is exactly the thermodynamic-limit replacement of the ``k`` sum, at finite ``N_c = N^2``.
 
 The shifted grid is the default because at the quantum critical point the lower
-branch vanishes at ``Gamma`` (article Eq. (67)) and the thermal integrand
+branch vanishes at ``Gamma`` and the thermal integrand
 ``ln(1 - e^{-beta omega})`` has an integrable logarithmic singularity there; a
 Gamma-centred grid would evaluate it exactly on the singular point.
 """

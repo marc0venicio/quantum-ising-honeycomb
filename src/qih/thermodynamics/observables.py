@@ -1,11 +1,11 @@
 """Thermodynamic observables from the Gaussian fluctuation determinant.
 
-All expressions are transcribed from the article, Secs. VII-X.  Everything is
+All expressions belong to the one-loop (Gaussian) thermodynamics.  Everything is
 reported **per lattice site** (the primitive cell contains two sites), and we
 work in units with ``hbar = k_B = 1``, energies measured in the unit of ``J``.
 
-Free energy per site (article Eq. (83))
----------------------------------------
+Free energy per site
+--------------------
 
 .. math::
 
@@ -14,7 +14,7 @@ Free energy per site (article Eq. (83))
       + \\frac{k_B T}{2N_c}\\sum_{\\mathbf k,\\lambda}
         \\ln\\!\\left[1 - e^{-\\beta\\omega_\\lambda(\\mathbf k)}\\right],
 
-which with Eq. (84) becomes, in the thermodynamic limit,
+which becomes, in the thermodynamic limit,
 
 .. math::
 
@@ -24,11 +24,11 @@ which with Eq. (84) becomes, in the thermodynamic limit,
         \\left\\langle \\ln\\left(1 - e^{-\\omega_\\lambda/T}\\right)\\right\\rangle_{\\rm BZ}.
 
 The three terms are exposed separately (classical / zero-point / thermal) as
-required by PRD Sec. 8.4.  The middle term is the zero-point energy of
-Eq. (85) divided by the number of sites.
+required by PRD Sec. 8.4.  The middle term is the zero-point energy
+divided by the number of sites.
 
-Entropy (article Eq. (87))
---------------------------
+Entropy
+-------
 
 .. math::
 
@@ -41,8 +41,8 @@ Using :math:`x = \\beta\\omega` the bracket simplifies **exactly** to
 is free of the ``0 * log 0`` cancellation that plagues the literal expression at
 low temperature.
 
-Specific heat (article Eq. (88))
---------------------------------
+Specific heat
+-------------
 
 .. math::
 
@@ -54,8 +54,8 @@ Specific heat (article Eq. (88))
 the ``sinh`` form again being the numerically stable rewriting of
 ``x^2 n (1+n)``.
 
-One-loop effective potential (article Eqs. (96)-(100))
-------------------------------------------------------
+One-loop effective potential
+----------------------------
 For ``h = 0`` and an arbitrary (not necessarily stationary) canted background
 parameterised by ``theta``:
 
@@ -127,7 +127,7 @@ def log1mexp(x: ArrayLike) -> NDArray[np.float64]:
 
 
 def bose_occupation(omega: ArrayLike, temperature: float) -> NDArray[np.float64]:
-    """Bose factor ``n_B(omega) = 1/(exp(omega/T) - 1)``, article Eq. (86).
+    """Bose factor ``n_B(omega) = 1/(exp(omega/T) - 1)``.
 
     Evaluated as ``1/expm1(omega/T)`` to stay accurate at both small and large
     ``omega/T``.  Returns ``0`` at ``T = 0`` for ``omega > 0`` and ``inf`` for
@@ -157,7 +157,7 @@ def spectrum_on_grid(
     Returns
     -------
     ``(N**2, 2)`` array whose columns are ``omega_-`` and ``omega_+``, i.e. the
-    ``lambda = -, +`` summed over in article Eqs. (83), (87) and (88).
+    ``lambda = -, +`` summed over in the free energy, entropy and specific heat.
     """
     k, _ = integrator.sample()
     lat = lattice if lattice is not None else integrator.lattice
@@ -183,13 +183,13 @@ class FreeEnergyResult:
     Attributes
     ----------
     classical:
-        ``eps_cl``, article Eq. (14).
+        ``eps_cl``.
     zero_point:
         ``(1/4) sum_lambda <omega_lambda>_BZ``, the ``T``-independent quantum
-        fluctuation term of Eq. (83) (equivalently Eq. (85) per site).
+        fluctuation term of ``f`` (the zero-point energy per site).
     thermal:
         ``(T/2) sum_lambda <ln(1 - exp(-omega/T))>_BZ``, the thermal term of
-        Eq. (83).  Zero at ``T = 0``.
+        ``f``.  Zero at ``T = 0``.
     total:
         Their sum, ``f``.
     temperature:
@@ -227,13 +227,22 @@ def free_energy(
     integration_config: IntegrationConfig | BrillouinZoneIntegrator | None = None,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
     saddle: SaddlePointResult | None = None,
+    h_s: float = 0.0,
 ) -> FreeEnergyResult:
-    """One-loop free energy per lattice site, article Eq. (83).
+    """One-loop free energy per lattice site.
+
+    The background is the ``T = 0`` stationary point of the classical energy eps_cl for the
+    given fields and the Gaussian spectrum is temperature independent:
+    temperature enters **only** through the Bose occupation of the modes.
 
     Parameters
     ----------
     J, h, Omega:
         Model parameters (energy units).
+    h_s:
+        Staggered longitudinal field (default ``0``, see
+        :mod:`qih.model.hamiltonian`).  Ignored when ``saddle`` is supplied,
+        whose ``parameters.h_s`` is used instead.
     temperature:
         ``T`` in the same energy unit (``k_B = 1``).  ``T = 0`` drops the thermal
         term exactly.
@@ -255,7 +264,9 @@ def free_energy(
     lat = lattice if lattice is not None else HoneycombLattice()
     integrator = _as_integrator(integration_config, lat)
     if saddle is None:
-        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z)
+        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z, h_s=h_s)
+    else:
+        h_s = saddle.parameters.h_s
 
     omegas = spectrum_on_grid(integrator, saddle, lattice=lat)
     _, weights = integrator.sample()
@@ -271,7 +282,7 @@ def free_energy(
     else:
         thermal = 0.0
 
-    eps_cl = float(classical_energy(saddle.theta_A, saddle.theta_B, J, h, Omega, z))
+    eps_cl = float(classical_energy(saddle.theta_A, saddle.theta_B, J, h, Omega, z, h_s=h_s))
     return FreeEnergyResult(
         classical=eps_cl,
         zero_point=zero_point,
@@ -293,7 +304,7 @@ def zero_point_energy(
     z: int = HONEYCOMB_COORDINATION_NUMBER,
     saddle: SaddlePointResult | None = None,
 ) -> float:
-    """Zero-point energy per lattice site, article Eq. (85) divided by ``2 N_c``.
+    """Zero-point energy per lattice site divided by ``2 N_c``.
 
     Equals ``(1/4) sum_lambda <omega_lambda>_BZ``.
     """
@@ -315,8 +326,8 @@ def ground_state_energy(
 ) -> FreeEnergyResult:
     """Ground-state energy per lattice site in the semiclassical (one-loop) theory.
 
-    This is Eq. (83) evaluated at ``T = 0``, i.e. Eq. (99) at the stationary
-    angle:
+    This is the one-loop free energy per site evaluated at ``T = 0``, i.e. the
+    ``T = 0`` effective potential at the stationary angle:
 
     .. math::
 
@@ -324,8 +335,8 @@ def ground_state_energy(
             + \\frac14\\sum_{\\lambda=\\pm}\\int_{\\rm BZ}\\frac{d^2k}{A_{\\rm BZ}}
               \\omega_\\lambda(\\mathbf k).
 
-    The classical part alone is Eq. (14); the second term is the zero-point
-    energy of Eq. (85).  Both are returned separately in the result so that the
+    The classical part alone is ``eps_cl``; the second term is the zero-point
+    energy.  Both are returned separately in the result so that the
     size of the quantum correction is visible.
     """
     return free_energy(
@@ -378,21 +389,22 @@ def entropy(
     method: Literal["analytic", "numeric"] = "analytic",
     rel_step: float = 1e-3,
     min_step: float = 1e-6,
+    h_s: float = 0.0,
 ) -> float:
     """Entropy per lattice site.
 
     Two strategies (PRD Sec. 8.5), selected by ``method``:
 
     ``"analytic"`` (default)
-        Article Eq. (87) evaluated with the exact rewriting
+        the closed-form entropy, evaluated with the exact rewriting
         ``(1+n)ln(1+n) - n ln n = x n(x) - ln(1 - e^{-x})``, ``x = omega/T``.
-        This is the closed-form expression of the article and involves no
+        This is the closed-form expression and involves no
         differentiation.
 
     ``"numeric"``
         Central finite difference of ``S = -dF/dT`` (the definition), used as a
         cross-check that the closed form is the true temperature derivative of
-        Eq. (83).  The spectrum is temperature independent, so the two agree to
+        the one-loop free energy.  The spectrum is temperature independent, so the two agree to
         the accuracy of the difference formula.
 
     Returns ``0`` at ``T = 0``.
@@ -405,7 +417,7 @@ def entropy(
     lat = lattice if lattice is not None else HoneycombLattice()
     integrator = _as_integrator(integration_config, lat)
     if saddle is None:
-        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z)
+        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z, h_s=h_s)
 
     if method == "numeric":
         def f_of_T(t: float) -> float:
@@ -424,7 +436,7 @@ def entropy(
     _, weights = integrator.sample()
     w = weights.reshape(-1, 1)
     x = omegas / temperature
-    # s(x) = x n(x) - log(1 - e^{-x}); identical to Eq. (87)'s bracket, but free
+    # s(x) = x n(x) - log(1 - e^{-x}); identical to the bracket of the closed form, but free
     # of the 0*log(0) cancellation.  Zero modes carry no entropy in this
     # harmonic expression and are excluded explicitly.
     positive = x > 0.0
@@ -447,11 +459,12 @@ def specific_heat(
     method: Literal["analytic", "numeric"] = "analytic",
     rel_step: float = 1e-2,
     min_step: float = 1e-5,
+    h_s: float = 0.0,
 ) -> float:
     """Specific heat per lattice site.
 
     ``"analytic"`` (default)
-        Article Eq. (88),
+        the closed-form specific heat,
         ``C_V/N = (1/(2 N_c)) sum_{k,lambda} (beta omega)^2 n (1 + n)``,
         evaluated through the algebraically identical and numerically stable
         form ``x^2 / (4 sinh^2(x/2))``.
@@ -470,7 +483,7 @@ def specific_heat(
     lat = lattice if lattice is not None else HoneycombLattice()
     integrator = _as_integrator(integration_config, lat)
     if saddle is None:
-        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z)
+        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z, h_s=h_s)
 
     if method == "numeric":
         def f_of_T(t: float) -> float:
@@ -501,7 +514,7 @@ def specific_heat(
 
 
 # ---------------------------------------------------------------------------
-# One-loop effective potential (article Sec. X)
+# One-loop effective potential
 # ---------------------------------------------------------------------------
 
 
@@ -515,7 +528,7 @@ def effective_potential(
     integration_config: IntegrationConfig | BrillouinZoneIntegrator | None = None,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
 ) -> float:
-    """One-loop effective potential per site at ``h = 0``, article Eqs. (96)-(100).
+    """One-loop effective potential per site at ``h = 0``.
 
     .. math::
 
@@ -524,14 +537,14 @@ def effective_potential(
             + \\frac{k_B T}{2}\\sum_\\lambda
               \\left\\langle\\ln\\left(1 - e^{-\\beta\\omega_\\lambda}\\right)\\right\\rangle_{\\rm BZ},
 
-    with ``V_0 = -(zJ/2) c^2 - Omega s`` (Eq. (96)),
-    ``alpha(theta) = zJ c^2 + Omega s`` (Eq. (97)) and
-    ``omega_pm^2 = 4 alpha [alpha ± J s^2 |gamma_k|]`` (Eq. (98)).
+    with ``V_0 = -(zJ/2) c^2 - Omega s``,
+    ``alpha(theta) = zJ c^2 + Omega s`` and
+    ``omega_pm^2 = 4 alpha [alpha ± J s^2 |gamma_k|]``.
 
     The background ``theta`` need **not** be stationary; the fluctuation-corrected
-    saddle point follows from ``dV_eff/dtheta = 0`` (Eq. (102)) and the
-    renormalised critical point from ``d^2 V_eff/dtheta^2 = 0`` (Eq. (103)).
-    Only ``h = 0`` is covered, as in the article.
+    saddle point follows from ``dV_eff/dtheta = 0`` and the
+    renormalised critical point from ``d^2 V_eff/dtheta^2 = 0``.
+    Only ``h = 0`` is covered.
 
     Raises
     ------
@@ -543,15 +556,15 @@ def effective_potential(
     integrator = _as_integrator(integration_config, lat)
 
     c, s = math.cos(theta), math.sin(theta)
-    V0 = -0.5 * z * J * c**2 - Omega * s  # Eq. (96)
-    alpha = z * J * c**2 + Omega * s  # Eq. (97)
+    V0 = -0.5 * z * J * c**2 - Omega * s  # classical part V_0
+    alpha = z * J * c**2 + Omega * s  # alpha(theta) = zJ c^2 + Omega s
 
     k, weights = integrator.sample()
     gamma_abs = np.asarray(lat.structure_factor_magnitude(k), dtype=float)
     coupling = J * s**2 * gamma_abs
     w2 = np.stack(
         [4.0 * alpha * (alpha - coupling), 4.0 * alpha * (alpha + coupling)], axis=-1
-    )  # Eq. (98)
+    )  # effective-potential branches omega_pm^2
     if np.any(w2 < -1e-12 * max(alpha**2, 1.0)):
         raise ValueError(
             f"omega_-^2 < 0 at theta = {theta!r}: the background is dynamically unstable"
@@ -559,9 +572,9 @@ def effective_potential(
     omegas = np.sqrt(np.clip(w2, 0.0, None))
 
     w = weights.reshape(-1, 1)
-    value = V0 + 0.25 * float(np.sum(w * omegas))  # Eq. (99)
+    value = V0 + 0.25 * float(np.sum(w * omegas))  # T = 0 effective potential
     if temperature > 0.0:
-        value += 0.5 * temperature * float(np.sum(w * log1mexp(omegas / temperature)))  # Eq. (100)
+        value += 0.5 * temperature * float(np.sum(w * log1mexp(omegas / temperature)))  # thermal part of the effective potential
     return value
 
 
@@ -631,8 +644,8 @@ def scan_temperature(
     """Temperature sweep of ``F``, ``S`` and ``C_V`` (PRD Sec. 8.7).
 
     The saddle point and the Brillouin-zone spectrum are computed **once** and
-    reused at every temperature, since the Gaussian spectrum of Eq. (56) is
-    temperature independent (article Sec. IX, "temperature-independent harmonic
+    reused at every temperature, since the Gaussian spectrum ``omega_pm`` is
+    temperature independent ("temperature-independent harmonic
     spectrum").
     """
     lat = lattice if lattice is not None else HoneycombLattice()
@@ -680,7 +693,7 @@ def scan_temperature(
         integration=integrator.config,
         method=method,
         metadata={
-            "equations": "article Eqs. (83), (87), (88)",
+            "equations": "one-loop free energy per site, closed-form entropy and specific heat",
             "gap": excitation_gap(J, Omega, z) if h == 0.0 else float("nan"),
         },
     )
@@ -750,7 +763,7 @@ def scan_field(
     """Transverse-field sweep of the one-loop thermodynamics (PRD Sec. 8.7).
 
     Produces ``F(Omega)``, the order parameters, and the gap ``Delta(Omega)``
-    (article Eq. (66) below ``Omega_c``).
+    (the gap Delta = 2 sqrt((zJ)^2 - Omega^2) below ``Omega_c``).
     """
     lat = lattice if lattice is not None else HoneycombLattice()
     integrator = _as_integrator(integration_config, lat)
@@ -811,5 +824,5 @@ def scan_field(
         z=int(z),
         temperature=float(temperature),
         integration=integrator.config,
-        metadata={"equations": "article Eqs. (83), (66); order parameters Eqs. (18)-(20)"},
+        metadata={"equations": "one-loop free energy per site and gap Delta = 2 sqrt((zJ)^2 - Omega^2); order parameters m_u, m_s, m_x"},
     )

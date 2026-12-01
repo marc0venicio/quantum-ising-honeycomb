@@ -1,15 +1,15 @@
-"""Suzuki–Trotter mapping of article Eq. (1) at ``h = 0`` onto a classical model.
+"""Suzuki–Trotter mapping of the model Hamiltonian at ``h = 0`` onto a classical model.
 
 Sublattice rotation
 -------------------
 The honeycomb torus is bipartite, so the unitary ``U = prod_{i in B} sigma^x_i``
 sends ``sigma^z_B -> -sigma^z_B`` while leaving every ``sigma^x`` unchanged.
-At ``h = 0`` article Eq. (1) becomes the *ferromagnetic* transverse-field Ising
+At ``h = 0`` the model Hamiltonian becomes the *ferromagnetic* transverse-field Ising
 model::
 
     H' = U H U^dagger = -J sum_<ij> sigma^z_i sigma^z_j - Omega sum_i sigma^x_i ,
 
-and the Néel order parameter ``m_s`` of the article (Eq. (19)) becomes the
+and the Néel order parameter ``m_s`` becomes the
 uniform magnetization of ``H'``.  Every weight below is positive, so there is
 no sign problem.  A longitudinal field would become staggered under ``U`` and is
 therefore out of scope of this package.
@@ -34,8 +34,8 @@ Wolff bond-activation probabilities ``p = 1 - e^{-2K}``.
 Estimators (per configuration, derived in :mod:`.simulation`)::
 
     <sigma^x_i> = coth 2x - s_{i,tau} s_{i,tau+1} / sinh 2x
-    e_zz        = -(J / N M) sum_{tau,<ij>} s_{i,tau} s_{j,tau}     (= +J <sigma^z sigma^z> of Eq. (1))
-    e           = e_zz - Omega m_x                                    (energy per site of Eq. (1))
+    e_zz        = -(J / N M) sum_{tau,<ij>} s_{i,tau} s_{j,tau}     (= +J <sigma^z sigma^z> of the model Hamiltonian)
+    e           = e_zz - Omega m_x                                    (energy per site of the model Hamiltonian)
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def temporal_coupling(delta_tau: float, Omega: float) -> float:
 
 @dataclass(frozen=True)
 class TrotterCouplings:
-    """Couplings of the classical ``N x M`` model equivalent to Eq. (1) at ``h = 0``."""
+    """Couplings of the classical ``N x M`` model equivalent to the model Hamiltonian at ``h = 0``."""
 
     J: float
     Omega: float
@@ -67,7 +67,7 @@ class TrotterCouplings:
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.J) and self.J > 0.0):
-            raise ValueError("J must be finite and positive (antiferromagnetic article convention)")
+            raise ValueError("J must be finite and positive (antiferromagnetic convention)")
         if not (math.isfinite(self.Omega) and self.Omega >= 0.0):
             raise ValueError("Omega must be finite and non-negative")
         if not (math.isfinite(self.beta) and self.beta > 0.0):

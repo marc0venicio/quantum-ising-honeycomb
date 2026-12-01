@@ -97,7 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     # -- saddle-point -------------------------------------------------------
-    sp = sub.add_parser("saddle-point", help="solve Eqs. (16)-(17) at one parameter point")
+    sp = sub.add_parser("saddle-point", help="solve the saddle-point equations at one parameter point")
     _add_model_arguments(sp)
     _add_output_arguments(sp)
     sp.add_argument("--tol", type=float, default=1e-10, help="residual tolerance")
@@ -141,7 +141,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--derivative",
         choices=["analytic", "numeric"],
         default="analytic",
-        help="strategy for S and C_V (Eqs. (87)-(88) vs. finite differences)",
+        help="strategy for S and C_V (closed forms vs. finite differences)",
     )
     th.set_defaults(func=_cmd_thermodynamics)
 
@@ -157,7 +157,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # -- ed -----------------------------------------------------------------
     ed = sub.add_parser(
-        "ed", help="exact diagonalization of Eq. (1) on a periodic honeycomb cluster"
+        "ed", help="exact diagonalization of the model Hamiltonian on a periodic honeycomb cluster"
     )
     ed.add_argument("--J", type=float, default=1.0)
     ed.add_argument("--h", type=float, default=0.0)
@@ -176,7 +176,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # -- qmc ----------------------------------------------------------------
     qmc = sub.add_parser(
-        "qmc", help="quantum Monte Carlo (Suzuki-Trotter + Wolff) of Eq. (1) at h = 0"
+        "qmc", help="quantum Monte Carlo (Suzuki-Trotter + Wolff) of the model Hamiltonian at h = 0"
     )
     qmc.add_argument("--J", type=float, default=1.0)
     qmc.add_argument("--cluster", default="4x4", help="cells per cluster, e.g. 6x6 (N = 72)")
@@ -268,7 +268,7 @@ def _cmd_saddle_point(args: argparse.Namespace) -> int:
         "saddle_point",
         {key: [value] for key, value in row.items()},
         metadata={
-            "equations": "article Eqs. (16)-(17); analytic reference Eqs. (25)-(28)",
+            "equations": "saddle-point equations; analytic reference: closed-form h = 0 saddle point",
             "Omega_c_analytic": critical_transverse_field(args.J, args.z),
             "tolerance": args.tol,
         },
@@ -382,7 +382,7 @@ def _cmd_dispersion(args: argparse.Namespace) -> int:
             "alpha_A": result.couplings.alpha_A,
             "alpha_B": result.couplings.alpha_B,
             "K": result.couplings.K,
-            "equations": "article Eq. (56); couplings Eqs. (46)-(48)",
+            "equations": "Gaussian dispersion omega_pm; couplings alpha_A, alpha_B, K",
         },
     )
 
@@ -466,7 +466,7 @@ def _cmd_phase_boundary(args: argparse.Namespace) -> int:
             "J": line.J,
             "z": line.z,
             "points": args.points,
-            "equations": "article Eqs. (36)-(39)",
+            "equations": "instability line h_c = zJ c (1 + s^2), Omega_c = zJ s^3",
         },
     )
 

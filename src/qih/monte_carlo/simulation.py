@@ -1,4 +1,4 @@
-"""Quantum Monte Carlo of article Eq. (1) at ``h = 0`` on periodic honeycomb clusters.
+"""Quantum Monte Carlo of the model Hamiltonian at ``h = 0`` on periodic honeycomb clusters.
 
 A run (:func:`run_qmc`) simulates the Suzuki–Trotter image of
 :class:`qih.ed.HoneycombCluster` (same geometry as the Exact Diagonalization,
@@ -8,7 +8,7 @@ errors and ``tau_int``.  A sweep in ``Omega`` (:func:`scan_transverse_field_qmc`
 collects :class:`QMCScan`, optionally with one process per field value.
 
 Observables (``m`` is the uniform magnetization of the rotated model, i.e. the
-Néel order parameter ``m_s`` of the article):
+Néel order parameter ``m_s``):
 
 ``m_abs, m2, m4``
     moments of the *imaginary-time averaged* ``m = (1/M) sum_tau m_tau``;
@@ -16,12 +16,12 @@ Néel order parameter ``m_s`` of the article):
     estimator of ``Omega_c``.
 ``m2_equal_time, m4_equal_time, binder_equal_time``
     slice-averaged moments of ``m_tau``: the thermal expectation values of
-    ``m_s^2`` and ``m_s^4`` of Eq. (1), directly comparable with ``qih.ed``.
+    ``m_s^2`` and ``m_s^4`` of the model Hamiltonian, directly comparable with ``qih.ed``.
 ``susceptibility``
     ``beta N (m2 - m_abs^2)``, the static Néel susceptibility.
 ``energy_zz, m_transverse, energy``
     ``+J <sigma^z sigma^z>`` per site, ``<sigma^x>`` and the energy per site of
-    Eq. (1); see :mod:`.trotter` for the estimators.
+    the model Hamiltonian; see :mod:`.trotter` for the estimators.
 """
 
 from __future__ import annotations
@@ -235,7 +235,7 @@ def run_qmc(
     min_bins: int = 32,
     keep_samples: bool = False,
 ) -> QMCResult:
-    """Wolff QMC of Eq. (1) at ``h = 0`` on ``cluster``; see the module docstring.
+    """Wolff QMC of the model Hamiltonian at ``h = 0`` on ``cluster``; see the module docstring.
 
     ``beta`` is the inverse temperature (``1/k_B T`` with ``k_B = 1``); ground
     state properties need ``beta`` well above ``1/gap``, and finite-size
@@ -456,7 +456,7 @@ def scan_transverse_field_qmc(
             "seed": seed,
             "min_bins": min_bins,
             "algorithm": "Suzuki-Trotter + Wolff clusters (sublattice-rotated ferromagnet)",
-            "equations": ["Eq. (1) at h = 0", "Eq. (19) order parameter"],
+            "equations": ["model Hamiltonian at h = 0", "staggered magnetisation m_s"],
         },
     )
 

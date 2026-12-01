@@ -1,14 +1,13 @@
 """qih — Quantum Ising on the Honeycomb lattice.
 
 A reproducible mini-framework for the spin-1/2 **antiferromagnetic
-transverse-field Ising model** on the honeycomb lattice, following the
-spin-coherent-state path-integral theory of
+transverse-field Ising model** on the honeycomb lattice, built on the
+spin-coherent-state path integral: a two-sublattice saddle point plus Gaussian
+fluctuations around it (see, e.g., A. Auerbach, *Interacting Electrons and
+Quantum Magnetism*, Springer, 1994; E. Fradkin, *Field Theories of Condensed
+Matter Physics*, 2nd ed., Cambridge, 2013).
 
-    M. A. Neto, G. Rufo, S. Rufo, O. D. R. Salmon and J. R. Viana,
-    *Spin-Coherent-State Path-Integral Theory of the Antiferromagnetic
-    Transverse-Field Ising Model on the Honeycomb Lattice*.
-
-Hamiltonian (article Eq. (1)):
+Hamiltonian:
 
 .. math::
 
@@ -21,13 +20,13 @@ in units of ``J``, all extensive quantities reported **per lattice site**.
 
 Layout
 ------
-``qih.model``           parameters and the classical energy, Eqs. (1), (14)
-``qih.lattice``         honeycomb geometry, ``gamma_k``, Brillouin zone, Eqs. (50)-(55)
-``qih.saddle_point``    two-sublattice saddle point, Eqs. (16)-(17), (25)-(30), (36)-(39)
-``qih.spin_wave``       Gaussian excitation branches, Eqs. (46)-(48), (56), (60)-(66)
-``qih.thermodynamics``  BZ integration and ``f``, ``S``, ``C_V``, Eqs. (83)-(88), (96)-(100)
+``qih.model``           parameters, the classical energy eps_cl and its derivatives
+``qih.lattice``         honeycomb geometry, ``gamma_k``, Brillouin zone
+``qih.saddle_point``    two-sublattice saddle point, closed form at h = 0, instability line
+``qih.spin_wave``       Gaussian excitation branches omega_pm, gap, velocity, correlation length
+``qih.thermodynamics``  BZ integration, one-loop ``f``, ``S``, ``C_V``, effective potential, fixed-saddle curves
 ``qih.visualization``   plotting only — never computes physics
-``qih.ed``              Exact Diagonalization on periodic clusters (Eq. (1) exactly)
+``qih.ed``              Exact Diagonalization of the model on periodic clusters
 ``qih.monte_carlo``     Quantum Monte Carlo, Suzuki-Trotter + Wolff clusters (h = 0)
 """
 

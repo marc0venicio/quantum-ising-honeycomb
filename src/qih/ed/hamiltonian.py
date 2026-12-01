@@ -1,4 +1,4 @@
-"""Matrix-free many-body Hamiltonian of article Eq. (1) on a finite cluster.
+"""Matrix-free many-body form of the model Hamiltonian on a finite cluster.
 
 Basis and conventions
 ---------------------
@@ -22,7 +22,7 @@ transverse-field part, which flips one spin at a time: ``sigma^x_i`` maps
 Implementation
 --------------
 No matrix is ever stored.  The diagonal is precomputed once as a vector of
-length ``2^N`` (Eq. (1) evaluated on every classical configuration), and the
+length ``2^N`` (the model Hamiltonian evaluated on every classical configuration), and the
 action of the transverse field is obtained by viewing the state vector as an
 ``N``-dimensional ``(2, 2, ..., 2)`` array and reversing one axis per site
 (``np.flip`` returns a view, so the cost is one pass of memory traffic per
@@ -32,7 +32,7 @@ most significant bit comes first in C order.
 Memory: one ``float64`` vector of ``2^N`` entries is 128 MB at ``N = 24``;
 Lanczos needs a handful of them, which fits in a few GB.
 
-Pauli convention: as in the article, ``(sigma^alpha)^2 = 1``.  The operator is
+Pauli convention: ``(sigma^alpha)^2 = 1``.  The operator is
 real and symmetric.
 """
 
@@ -70,7 +70,7 @@ def _site_spins(states: NDArray[np.int64], site: int) -> NDArray[np.int8]:
 def bond_energies(
     n_sites: int, bonds: NDArray[np.int64], J: float, h: float
 ) -> NDArray[np.float64]:
-    """Diagonal part of Eq. (1), ``J sum_<ij> s_i s_j - h sum_i s_i``, on all ``2^N`` states.
+    """Diagonal part of the model Hamiltonian, ``J sum_<ij> s_i s_j - h sum_i s_i``, on all ``2^N`` states.
 
     Computed bond by bond with ``int8`` intermediates to keep the memory
     footprint at ``~2 bytes * 2^N`` beyond the ``float64`` result.
@@ -91,7 +91,7 @@ def bond_energies(
 
 @dataclass(frozen=True)
 class IsingHamiltonian:
-    """Matrix-free representation of Eq. (1) on ``n_sites`` spins with the given bonds.
+    """Matrix-free representation of the model Hamiltonian on ``n_sites`` spins with the given bonds.
 
     Parameters
     ----------

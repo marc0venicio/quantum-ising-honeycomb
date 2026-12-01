@@ -1,4 +1,4 @@
-"""Two-sublattice saddle point (article, Sec. IV)."""
+"""Two-sublattice saddle point."""
 
 from .solver import (
     InstabilityLine,

@@ -8,13 +8,13 @@ errors, both of which are controlled explicitly.
 ## Scope
 
 `h = 0` only. The honeycomb torus is bipartite, so the unitary
-`U = Π_{i∈B} σ^x_i` maps article Eq. (1) onto the *ferromagnetic*
+`U = Π_{i∈B} σ^x_i` maps the model Hamiltonian onto the *ferromagnetic*
 transverse-field Ising model
 
     H' = −J Σ_<ij> σ^z_i σ^z_j − Ω Σ_i σ^x_i ,
 
 with every Boltzmann weight positive (no sign problem) and the Néel order
-parameter `m_s` of Eq. (19) turned into the uniform magnetization. A
+parameter `m_s` turned into the uniform magnetization. A
 longitudinal field would become staggered under `U` and break the cluster
 algorithm, so `h ≠ 0` is out of scope.
 
@@ -31,7 +31,7 @@ algorithm, so `h ≠ 0` is out of scope.
    clusters would bias the sample; this was caught by the single-spin test
    below.
 3. **Estimators.** `⟨σ^x⟩ = coth 2x − s_τ s_{τ+1} / sinh 2x`,
-   `e_zz = −(J/NM) Σ s s` (= `+J⟨σ^zσ^z⟩` per site of Eq. (1)),
+   `e_zz = −(J/NM) Σ s s` (= `+J⟨σ^zσ^z⟩` per site of the model Hamiltonian),
    `e = e_zz − Ω m_x`. The order parameter is measured both *equal-time*
    (`⟨m_τ²⟩`, `⟨m_τ⁴⟩`: the thermal expectation values of `m_s²`, `m_s⁴`,
    comparable with ED) and *time-averaged* (`m = (1/M) Σ_τ m_τ`, lower
@@ -58,7 +58,7 @@ Implemented in Python + Numba (`kernels.py`, compiled once, cached in
   cross around `k_B T_c/J = 2/ln(2+√3) ≈ 1.519`;
 * full simulation on the 2×2 cluster at `Ω = J, 2.5J`, three `Δτ`,
   extrapolated to `Δτ → 0`, against the **exact finite-temperature** values of
-  Eq. (1) from the dense spectrum (`exact_thermal_reference`, `N ≤ 14`), which
+  the model Hamiltonian from the dense spectrum (`exact_thermal_reference`, `N ≤ 14`), which
   include the thermal admixture of the quasi-degenerate Néel doublet that a
   `T = 0` comparison would miss.
 
@@ -103,7 +103,7 @@ Cost on a 6-core desktop (`Δτ = 0.1`, `β = 2L`, 20 000 sweeps per point):
 * U. Wolff, Phys. Rev. Lett. 62, 361 (1989) — single-cluster algorithm.
 * H. W. J. Blöte and Y. Deng, Phys. Rev. E 66, 066110 (2002) — cluster QMC of
   the transverse-field Ising model on several lattices; honeycomb critical
-  field `Ω_c/J ≈ 2.1325` in the Pauli convention (check against Eq. (1)).
+  field `Ω_c/J ≈ 2.1325` in the Pauli convention (check against the model Hamiltonian).
 * H. Rieger and N. Kawashima, Eur. Phys. J. B 9, 233 (1999) — continuous-time
   cluster algorithm (the natural next step to remove the Trotter error).
 * K. Binder, Z. Phys. B 43, 119 (1981) — fourth-order cumulant.

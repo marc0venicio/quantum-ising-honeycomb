@@ -3,7 +3,7 @@
 Three formats are supported: ``csv``, ``json`` and ``npz``.  Every file carries
 enough metadata to reproduce the calculation: the model parameters, the
 numerical settings (grid sizes, tolerances, ranges), the code version, the
-equations of the article that were evaluated, and a UTC timestamp.
+equations that were evaluated, and a UTC timestamp.
 
 * **CSV** — metadata as ``# key: value`` comment lines above the header, so the
   file remains readable by ``pandas.read_csv(..., comment="#")``.

@@ -7,10 +7,10 @@ desktop — but the method itself: honeycomb-to-square mapping, corner-transfer-
 matrix environments, gradient optimisation and the convergence study in `D`
 and `χ` are weeks of specialised work with sparsely documented libraries.
 
-## Why the article mentions it
+## Why iPEPS
 
-Article Sec. XIV proposes the comparison chain `Ω_c^CSPI ↔ Ω_c^ED ↔ Ω_c^iPEPS`
-(Eq. (123)): iPEPS works directly in the thermodynamic limit, so it is the
+The natural test of the semiclassical critical field is the comparison chain
+`Ω_c^CSPI ↔ Ω_c^ED ↔ Ω_c^iPEPS`: iPEPS works directly in the thermodynamic limit, so it is the
 natural partner of the semiclassical theory for the *infinite* lattice, where
 ED is limited to small clusters and QMC needs finite-size extrapolation.
 
@@ -29,7 +29,7 @@ ED is limited to small clusters and QMC needs finite-size extrapolation.
    variational minimisation of the energy with automatic differentiation
    (the current best practice).
 5. **Observables.** `e_0`, `m_s`, `m_x` as functions of `Ω`; `Ω_c` from the
-   vanishing of `m_s` extrapolated in `D`; comparison with Eqs. (119)-(121).
+   vanishing of `m_s` extrapolated in `D`; comparison with the saddle-point benchmarks.
 
 ## Hardware for a serious study (for the record)
 
@@ -42,10 +42,9 @@ capability and ≥ 24 GB (RTX 4090 / A100 class), not a consumer card.
 * J. Jordan, R. Orús, G. Vidal, F. Verstraete, J. I. Cirac, *Classical
   simulation of infinite-size quantum lattice systems in two spatial
   dimensions*, Phys. Rev. Lett. **101**, 250602 (2008) — the original iPEPS
-  paper, applied to the transverse-field Ising model (article ref. [9]).
+  paper, applied to the transverse-field Ising model.
 * R. Orús, *A practical introduction to tensor networks: Matrix product states
-  and projected entangled pair states*, Ann. Phys. **349**, 117 (2014)
-  (article ref. [8]).
+  and projected entangled pair states*, Ann. Phys. **349**, 117 (2014).
 * T. Nishino, K. Okunishi, *Corner transfer matrix renormalization group
   method*, J. Phys. Soc. Jpn. **65**, 891 (1996) — CTMRG.
 * R. Orús, G. Vidal, *Simulation of two-dimensional quantum systems on an

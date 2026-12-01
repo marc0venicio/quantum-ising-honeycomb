@@ -1,6 +1,7 @@
 """Saddle-point solver (PRD Sec. 4.4 and minimum tests 4-7).
 
-Article Sec. IV: Eqs. (14), (16)-(17), (25)-(30), (36)-(39).
+Classical energy eps_cl, saddle-point equations, closed-form h = 0 saddle point and
+the finite-h instability line.
 """
 
 from __future__ import annotations
@@ -63,7 +64,7 @@ def test_parameters_are_immutable_and_derive_copies():
 
 
 def test_critical_field_is_three_J():
-    """Minimum test 4: Omega_c = 3 J for J = 1, h = 0 (article Eq. (30))."""
+    """Minimum test 4: Omega_c = 3 J for J = 1, h = 0."""
     assert critical_transverse_field(J=1.0, z=3) == pytest.approx(3.0, abs=1e-15)
     assert ModelParameters(J=1.0).critical_transverse_field == pytest.approx(3.0)
 
@@ -121,19 +122,19 @@ def test_numeric_solution_matches_the_analytic_one_at_h_zero(omega_over_J):
 
 @pytest.mark.parametrize("omega", [0.0, 0.7, 1.5, 2.5, 2.99])
 def test_analytic_solution_reproduces_equations_25_to_28(omega):
-    """Article Eqs. (25)-(28) and the constraint (29)."""
+    """The closed-form h = 0 saddle point and the constraint m_s^2 + m_x^2 = 1."""
     J, z = 1.0, 3
     result = analytic_saddle_point_h0(J, omega, z)
     s = omega / (z * J)
-    assert math.sin(result.theta_A) == pytest.approx(s, abs=1e-14)  # Eq. (25)
-    assert result.m_staggered == pytest.approx(math.sqrt(1.0 - s**2), abs=1e-14)  # Eq. (27)
-    assert result.m_transverse == pytest.approx(s, abs=1e-14)  # Eq. (28)
+    assert math.sin(result.theta_A) == pytest.approx(s, abs=1e-14)  # sin(theta) = Omega/zJ
+    assert result.m_staggered == pytest.approx(math.sqrt(1.0 - s**2), abs=1e-14)  # closed-form h = 0 order parameter
+    assert result.m_transverse == pytest.approx(s, abs=1e-14)  # m_x = sin(theta)
     assert result.m_staggered**2 + result.m_transverse**2 == pytest.approx(1.0, abs=1e-14)  # (29)
     assert result.m_uniform == pytest.approx(0.0, abs=1e-14)
 
 
 def test_analytic_energy_matches_equation_23():
-    """Article Eq. (23): eps_AF(theta) = -(zJ/2) cos^2(theta) - Omega sin(theta)."""
+    """eps_AF(theta) = -(zJ/2) cos^2(theta) - Omega sin(theta)."""
     J, z = 1.0, 3
     for omega in (0.0, 0.9, 2.0, 2.8):
         result = analytic_saddle_point_h0(J, omega, z)
@@ -155,7 +156,7 @@ def test_saddle_point_residuals_vanish_on_the_solution():
 
 
 def test_solution_is_a_local_minimum_of_the_classical_energy():
-    """The returned angles must minimise Eq. (14), not merely be stationary."""
+    """The returned angles must minimise the classical energy eps_cl, not merely be stationary."""
     rng = np.random.default_rng(2026)
     for h in (0.0, 0.5, 1.5):
         for omega in (0.5, 2.0, 3.5):
@@ -221,7 +222,7 @@ def test_transverse_field_scan_uniform_component_vanishes_at_h_zero():
 def test_analytic_and_numeric_scans_agree():
     """Numeric and closed-form sweeps agree; the critical point is the loose spot.
 
-    Exactly at ``Omega = zJ`` the energy of Eq. (23) is quartic in the canting,
+    Exactly at ``Omega = zJ`` the h = 0 classical energy is quartic in the canting,
     ``eps = -3J + (J/2) delta^4`` with ``m_s = delta``, so an energy resolved to
     ``~1e-16`` only pins ``m_s`` to ``~1e-4``.  The tolerance below reflects that
     intrinsic limit, not a defect of the solver; everywhere else the agreement is
@@ -257,12 +258,12 @@ def test_scan_metadata_is_reproducible():
 
 
 # ---------------------------------------------------------------------------
-# Finite-h instability line (article Eqs. (36)-(39))
+# Finite-h instability line
 # ---------------------------------------------------------------------------
 
 
 def test_instability_line_endpoints():
-    """Article Eqs. (41)-(42): the line runs from (3J, 0) to (0, 3J)."""
+    """The line runs from (3J, 0) to (0, 3J)."""
     line = instability_line(J=1.0, z=3, points=51)
     assert line.h_c[0] == pytest.approx(3.0, abs=1e-12)
     assert line.Omega_c[0] == pytest.approx(0.0, abs=1e-12)
@@ -282,7 +283,7 @@ def test_instability_line_satisfies_equation_39():
 
 
 def test_instability_line_satisfies_the_hessian_condition():
-    """On the line the antisymmetric Hessian eigenvalue of Eq. (B3) vanishes."""
+    """On the line the antisymmetric Hessian eigenvalue of the uniform solution vanishes."""
     J, z = 1.0, 3
     line = instability_line(J=J, z=z, points=41)
     for s, h_c, omega_c in zip(line.s, line.h_c, line.Omega_c):
@@ -292,7 +293,7 @@ def test_instability_line_satisfies_the_hessian_condition():
 
 
 def test_instability_line_uniform_solution_satisfies_equation_34():
-    """On the line the uniform state solves s (h - zJ c) = Omega c (Eq. (34))."""
+    """On the line the uniform state solves s (h - zJ c) = Omega c."""
     J, z = 1.0, 3
     line = instability_line(J=J, z=z, points=41)
     for s, h_c, omega_c in zip(line.s, line.h_c, line.Omega_c):

@@ -18,14 +18,14 @@ def lattice() -> HoneycombLattice:
 
 
 def test_coordination_number_is_three(lattice):
-    """Minimum test 1 (PRD Sec. 12): z = 3, article Eq. (3)."""
+    """Minimum test 1 (PRD Sec. 12): z = 3."""
     assert lattice.coordination_number == 3
     assert lattice.nearest_neighbor_vectors().shape == (3, 2)
     assert lattice.sites_per_cell == 2
 
 
-def test_nearest_neighbor_vectors_match_the_article(lattice):
-    """Article Eqs. (50)-(52), verbatim."""
+def test_nearest_neighbor_vectors_match_the_convention(lattice):
+    """The nearest-neighbour vectors, verbatim."""
     expected = np.array(
         [[0.0, 1.0], [math.sqrt(3) / 2, -0.5], [-math.sqrt(3) / 2, -0.5]]
     )
@@ -87,7 +87,7 @@ def test_brillouin_zone_corners_alternate_between_K_and_Kprime(lattice):
     corners = lattice.brillouin_zone_corners()
     assert corners.shape == (6, 2)
     np.testing.assert_allclose(corners[0], lattice.k_point(), atol=1e-12)
-    # Every corner is a zero of gamma, article Eq. (55).
+    # Every corner is a zero of gamma.
     np.testing.assert_allclose(lattice.structure_factor_magnitude(corners), 0.0, atol=1e-10)
 
 

@@ -1,10 +1,10 @@
-"""Gaussian fluctuation spectrum (article, Sec. V).
+"""Gaussian fluctuation spectrum.
 
-Every expression below is transcribed from the article; nothing is replaced by a
-generic spin-wave formula (PRD Sec. 7.1).
+Every expression below is the Gaussian (one-loop) result of the coherent-state
+expansion; nothing is replaced by a generic spin-wave formula (PRD Sec. 7.1).
 
-Fluctuation couplings (article Eqs. (46)-(48))
-----------------------------------------------
+Fluctuation couplings
+---------------------
 
 .. math::
 
@@ -12,12 +12,12 @@ Fluctuation couplings (article Eqs. (46)-(48))
     \\alpha_B = -zJ c_A c_B + h c_B + \\Omega s_B, \\qquad
     K = J s_A s_B.
 
-At a stationary point Eq. (49) gives the equivalent forms
+At a stationary point the saddle-point equations give the equivalent forms
 :math:`\\alpha_A = \\Omega / s_A` and :math:`\\alpha_B = \\Omega / s_B`
 (valid for :math:`s_\\mu \\ne 0`).
 
-General Gaussian spectrum (article Eq. (56))
---------------------------------------------
+General Gaussian spectrum
+-------------------------
 
 .. math::
 
@@ -25,13 +25,13 @@ General Gaussian spectrum (article Eq. (56))
         \\pm 2\\sqrt{(\\alpha_A^2 - \\alpha_B^2)^2
                      + 4\\alpha_A\\alpha_B K^2 |\\gamma_{\\mathbf k}|^2}.
 
-This is the eigenvalue problem of Eq. (C8),
+This is the eigenvalue problem of the quadratic coherent-state expansion,
 :math:`\\omega^2 x = 4 M x` with
 :math:`M = \\begin{pmatrix} \\alpha_A^2 & \\alpha_A K \\gamma_k \\\\
 \\alpha_B K \\gamma_k^* & \\alpha_B^2\\end{pmatrix}`.
 
-Closed form at ``h = 0`` (article Eqs. (60)-(61))
--------------------------------------------------
+Closed form at ``h = 0``
+------------------------
 
 .. math::
 
@@ -74,7 +74,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class FluctuationCouplings:
-    """The three quantities entering the fluctuation kernel, Eqs. (46)-(48)."""
+    """The three quantities entering the fluctuation kernel."""
 
     alpha_A: float
     alpha_B: float
@@ -93,25 +93,29 @@ def fluctuation_couplings(
     h: float,
     Omega: float,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
+    *,
+    h_s: float = 0.0,
 ) -> FluctuationCouplings:
-    """Evaluate ``alpha_A``, ``alpha_B`` and ``K``, article Eqs. (46)-(48).
+    """Evaluate ``alpha_A``, ``alpha_B`` and ``K``.
 
-    The angles need not be stationary: Eqs. (46)-(48) are defined for an
+    The angles need not be stationary: the couplings are defined for an
     arbitrary two-sublattice background, which is what the one-loop effective
-    potential of Sec. X requires.
+    potential requires.  A staggered field ``h_s`` (default ``0``,
+    see :mod:`qih.model.hamiltonian`) adds ``+h_s c_A`` to ``alpha_A`` and
+    ``-h_s c_B`` to ``alpha_B``; ``K`` is unchanged.
     """
     cA, sA = math.cos(theta_A), math.sin(theta_A)
     cB, sB = math.cos(theta_B), math.sin(theta_B)
     return FluctuationCouplings(
-        alpha_A=-z * J * cA * cB + h * cA + Omega * sA,  # Eq. (46)
-        alpha_B=-z * J * cA * cB + h * cB + Omega * sB,  # Eq. (47)
-        K=J * sA * sB,  # Eq. (48)
+        alpha_A=-z * J * cA * cB + (h + h_s) * cA + Omega * sA,  # Gaussian coupling alpha_A
+        alpha_B=-z * J * cA * cB + (h - h_s) * cB + Omega * sB,  # Gaussian coupling alpha_B
+        K=J * sA * sB,  # Gaussian coupling K
     )
 
 
 @dataclass(frozen=True, slots=True)
 class DispersionResult:
-    """The two collective branches of article Eq. (56).
+    """The two collective branches of the Gaussian dispersion.
 
     Attributes
     ----------
@@ -145,7 +149,7 @@ def _omega_squared_from_couplings(
     couplings: FluctuationCouplings,
     gamma_abs: NDArray[np.float64],
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Right-hand side of Eq. (56), returning ``(omega_minus^2, omega_plus^2)``."""
+    """Right-hand side of the Gaussian dispersion omega_pm, returning ``(omega_minus^2, omega_plus^2)``."""
     a, b, K = couplings.alpha_A, couplings.alpha_B, couplings.K
     a2, b2 = a * a, b * b
     discriminant = np.asarray(
@@ -171,16 +175,17 @@ def dispersion(
     saddle: SaddlePointResult | None = None,
     approximation: Literal["gaussian"] = "gaussian",
     stability_tol: float = 1e-9,
+    h_s: float = 0.0,
 ) -> DispersionResult:
-    """Excitation branches ``omega_-(k)``, ``omega_+(k)`` from article Eq. (56).
+    """Excitation branches ``omega_-(k)``, ``omega_+(k)`` from the Gaussian dispersion omega_pm.
 
     Parameters
     ----------
     k:
         Cartesian k-vector of shape ``(2,)`` or an array of shape ``(N, 2)``.
-    J, h, Omega:
-        Model parameters.  Ignored if ``saddle`` is supplied, whose parameters
-        take precedence.
+    J, h, Omega, h_s:
+        Model parameters (``h_s`` is the staggered field, default ``0``).
+        Ignored if ``saddle`` is supplied, whose parameters take precedence.
     lattice:
         Geometry used for ``gamma_k``; defaults to a honeycomb lattice with
         ``lattice_constant = 1``.
@@ -188,7 +193,7 @@ def dispersion(
         Pre-computed background.  When ``None`` the saddle point is solved via
         :func:`qih.saddle_point.solve_saddle_point`.
     approximation:
-        Only ``"gaussian"`` (article Sec. V) is implemented.  The keyword exists
+        Only ``"gaussian"`` is implemented.  The keyword exists
         so that other fluctuation schemes can be plugged in later without
         changing call sites (PRD Sec. 7.1).
     stability_tol:
@@ -201,18 +206,19 @@ def dispersion(
     """
     if approximation != "gaussian":
         raise NotImplementedError(
-            f"approximation {approximation!r} is not implemented; the article "
-            "provides only the Gaussian (one-loop) spectrum of Sec. V"
+            f"approximation {approximation!r} is not implemented; only the "
+            "Gaussian (one-loop) spectrum is available"
         )
 
     if saddle is None:
-        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z)
+        saddle = solve_saddle_point(J=J, h=h, Omega=Omega, z=z, h_s=h_s)
     else:
-        J, h, Omega, z = (
+        J, h, Omega, z, h_s = (
             saddle.parameters.J,
             saddle.parameters.h,
             saddle.parameters.Omega,
             saddle.parameters.z,
+            saddle.parameters.h_s,
         )
 
     lat = lattice if lattice is not None else HoneycombLattice(saddle.parameters.lattice_constant)
@@ -221,7 +227,7 @@ def dispersion(
     scalar_input = k_arr.ndim == 1
     gamma_abs = np.atleast_1d(np.asarray(lat.structure_factor_magnitude(k_arr), dtype=float))
 
-    couplings = fluctuation_couplings(saddle.theta_A, saddle.theta_B, J, h, Omega, z)
+    couplings = fluctuation_couplings(saddle.theta_A, saddle.theta_B, J, h, Omega, z, h_s=h_s)
     w2_minus, w2_plus = _omega_squared_from_couplings(couplings, gamma_abs)
 
     scale = max(abs(couplings.alpha_A), abs(couplings.alpha_B), abs(J)) ** 2
@@ -259,7 +265,7 @@ def closed_form_dispersion_h0(
     lattice: HoneycombLattice | None = None,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
 ) -> tuple[NDArray[np.float64] | float, NDArray[np.float64] | float]:
-    """Closed-form ``h = 0`` branches, article Eqs. (60)-(61).
+    """Closed-form ``h = 0`` branches.
 
     .. math::
 
@@ -267,7 +273,7 @@ def closed_form_dispersion_h0(
         \\qquad s = \\min(\\Omega/(zJ), 1).
 
     Provided as an independent analytic reference against which the general
-    numerical evaluation of Eq. (56) is validated in the tests.
+    numerical evaluation of the Gaussian dispersion omega_pm is validated in the tests.
 
     Returns
     -------
@@ -275,7 +281,7 @@ def closed_form_dispersion_h0(
     """
     lat = lattice if lattice is not None else HoneycombLattice()
     gamma_abs = np.asarray(lat.structure_factor_magnitude(k), dtype=float)
-    s = min(Omega / (z * J), 1.0)  # Eq. (59)
+    s = min(Omega / (z * J), 1.0)  # s = Omega/zJ
     omega_minus = 2.0 * J * np.sqrt(z * (z - s**2 * gamma_abs))
     omega_plus = 2.0 * J * np.sqrt(z * (z + s**2 * gamma_abs))
     if omega_minus.ndim == 0:
@@ -288,21 +294,21 @@ def excitation_gap(
     Omega: float = 1.0,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
 ) -> float:
-    """Excitation gap at ``h = 0``, article Eqs. (64)-(66).
+    """Excitation gap at ``h = 0``.
 
-    The minimum of the lower branch sits at ``Gamma``, where ``|gamma| = z``
-    (Eq. (63)), giving
+    The minimum of the lower branch sits at ``Gamma``, where ``|gamma| = z``,
+    giving
 
     .. math::  \\Delta = \\omega_-(\\Gamma) = 2 z J \\sqrt{1 - s^2}
                        = 2\\sqrt{(zJ)^2 - \\Omega^2},
 
     i.e. ``Delta = 2 sqrt(9 J^2 - Omega^2)`` on the honeycomb lattice.  The gap
-    closes continuously at ``Omega_c = zJ`` (Eq. (67)).
+    closes continuously at ``Omega_c = zJ``.
 
-    Above ``Omega_c`` the article gives no closed form, because Eqs. (64)-(66)
-    assume the canted Néel background.  There the saddle point is the polarized
-    state ``theta_A = theta_B = pi/2``, for which Eqs. (46)-(48) give
-    ``alpha_A = alpha_B = Omega`` and ``K = J``; substituting into Eq. (56) at
+    Above ``Omega_c`` the closed form above does not apply, because it
+    assumes the canted Néel background.  There the saddle point is the polarized
+    state ``theta_A = theta_B = pi/2``, for which the couplings give
+    ``alpha_A = alpha_B = Omega`` and ``K = J``; substituting into the Gaussian dispersion omega_pm at
     ``Gamma`` (``|gamma| = z``) yields ``Delta = 2 sqrt(Omega (Omega - zJ))``,
     which is what this function returns for ``Omega > Omega_c``.  The gap is
     exactly zero at ``Omega = Omega_c`` in both branches of the formula.
@@ -314,7 +320,7 @@ def excitation_gap(
 
 
 def band_touching_energy(J: float = 1.0, z: int = HONEYCOMB_COORDINATION_NUMBER) -> float:
-    """Dirac-like band-touching energy at ``K`` and ``K'``, article Eqs. (70)-(71).
+    """Dirac-like band-touching energy at ``K`` and ``K'``.
 
     Since ``gamma_K = 0`` the two branches are degenerate there at
     ``omega_D = 2 z J``, i.e. ``6 J`` on the honeycomb lattice — independently of
@@ -329,12 +335,12 @@ def mode_velocity(
     lattice_constant: float = 1.0,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
 ) -> float:
-    """Low-energy velocity of the soft branch at ``h = 0``, article Eq. (75).
+    """Low-energy velocity of the soft branch at ``h = 0``.
 
     .. math::  v = z J a s, \\qquad s = \\min(\\Omega/(zJ), 1),
 
-    which at the quantum critical point (``s = 1``) becomes Eq. (76),
-    ``v_c = 3 J a``.
+    which at the quantum critical point (``s = 1``) becomes
+    ``v_c = zJ a = 3 J a``.
     """
     s = min(Omega / (z * J), 1.0)
     return float(z * J * lattice_constant * s)
@@ -346,15 +352,15 @@ def correlation_length(
     lattice_constant: float = 1.0,
     z: int = HONEYCOMB_COORDINATION_NUMBER,
 ) -> float:
-    """Gaussian correlation length at ``h = 0``, article Eqs. (109)-(110).
+    """Gaussian correlation length at ``h = 0``.
 
     .. math::  \\xi = \\frac{v}{\\Delta} = \\frac{z J a s}{2\\sqrt{(zJ)^2 - \\Omega^2}},
 
-    which diverges as :math:`(zJ - \\Omega)^{-1/2}` (Eq. (111)), i.e. with the
-    Gaussian exponent ``nu = 1/2`` (Eq. (112)).  Returns ``inf`` exactly at the
+    which diverges as :math:`(zJ - \\Omega)^{-1/2}`, i.e. with the
+    Gaussian exponent ``nu = 1/2``.  Returns ``inf`` exactly at the
     critical field, where the gap closes.  Above ``Omega_c`` the ratio ``v/Delta``
     is still evaluated, using the polarized-phase gap documented in
-    :func:`excitation_gap`; the article derives Eq. (110) only for the ordered
+    :func:`excitation_gap`; the closed form is derived only for the ordered
     phase, so that continuation should be read as such.
     """
     gap = excitation_gap(J, Omega, z)

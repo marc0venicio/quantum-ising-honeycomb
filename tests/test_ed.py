@@ -1,9 +1,9 @@
 """Exact Diagonalization (``qih.ed``).
 
 Checks the cluster combinatorics, the matrix-free operator against a dense
-matrix, analytic limits of article Eq. (1) on small systems, and the
-finite-cluster observables against the saddle-point benchmarks of
-Eqs. (119)-(122) in the limits where they must agree.
+matrix, analytic limits of the model Hamiltonian on small systems, and the
+finite-cluster observables against the saddle-point benchmarks in
+the limits where they must agree.
 """
 
 from __future__ import annotations
@@ -122,12 +122,12 @@ def test_finite_h_uses_the_full_spectrum():
 
 
 # ---------------------------------------------------------------------------
-# Analytic limits of Eq. (1)
+# Analytic limits of the model Hamiltonian
 # ---------------------------------------------------------------------------
 
 
 def test_two_site_problem_is_exact():
-    """Open dimer: E_0 = -sqrt(J^2 + 4 Omega^2) (symmetric sector of Eq. (1))."""
+    """Open dimer: E_0 = -sqrt(J^2 + 4 Omega^2) (symmetric sector of the model Hamiltonian)."""
     J, Omega = 1.0, 0.8
     H = IsingHamiltonian(2, np.array([[0, 1]]), ModelParameters(J=J, Omega=Omega))
     e0 = np.linalg.eigvalsh(H.dense())[0]
@@ -136,7 +136,7 @@ def test_two_site_problem_is_exact():
 
 @pytest.mark.parametrize("n1,n2", [(2, 2), (2, 3)])
 def test_zero_transverse_field_is_the_classical_neel_state(n1, n2):
-    """Minimum test 5 on a cluster: m_s = 1 and e_0 = -zJ/2 at Omega = 0 (Eq. (23))."""
+    """Minimum test 5 on a cluster: m_s = 1 and e_0 = -zJ/2 at Omega = 0."""
     cluster = HoneycombCluster(n1, n2)
     ed = ExactDiagonalization(cluster, ModelParameters(J=1.0, Omega=0.0), n_eigen=2)
     result = ed.ground_state()
@@ -169,7 +169,7 @@ def test_sublattice_rotation_maps_af_to_fm_at_h_zero():
 
 
 def test_hellmann_feynman_transverse_magnetization():
-    """m_x = -(1/N) dE_0/dOmega (Eq. (20) on a cluster)."""
+    """m_x = -(1/N) dE_0/dOmega (the transverse magnetisation m_x on a cluster)."""
     cluster = HoneycombCluster(2, 3)
     J, Omega, d = 1.0, 1.5, 1e-4
     ed = ExactDiagonalization(cluster, ModelParameters(J=J, Omega=Omega), n_eigen=1)
@@ -192,11 +192,11 @@ def test_structure_factor_peaks_at_the_staggered_gamma_point():
 
 
 # ---------------------------------------------------------------------------
-# Relation to the saddle-point benchmarks (Eqs. (119)-(122))
+# Relation to the saddle-point benchmarks
 # ---------------------------------------------------------------------------
 
 
-def test_benchmarks_still_report_the_article_values():
+def test_benchmarks_still_report_the_saddle_point_values():
     b = benchmarks(J=1.0, Omega=1.0)
     assert b["Omega_c"] == pytest.approx(3.0)
     assert b["m_staggered"] == pytest.approx(math.sqrt(1 - 1 / 9))
@@ -243,7 +243,7 @@ def test_finite_size_bias_of_the_rms_order_parameter():
 def test_finite_gap_at_the_semiclassical_critical_field():
     """At Omega = 3J every cluster has a sizeable gap: the exact transition lies below 3J.
 
-    The Gaussian gap of Eq. (66) vanishes there; ED on 8-24 sites gives
+    The Gaussian gap Delta = 2 sqrt((zJ)^2 - Omega^2) vanishes there; ED on 8-24 sites gives
     ``E_1 - E_0`` between 2.6J and 2.7J, growing *smaller* with ``N`` but far
     from zero (measured 2026-10-25: 2.72, 2.65, 2.60, 2.59).
     """

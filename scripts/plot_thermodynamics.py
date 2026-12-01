@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reproduce the one-loop thermodynamics figures and tables.
 
-Produces ``F(T)``, ``S(T)``, ``C_V(T)`` (article Eqs. (83), (87), (88)) at fixed
+Produces ``F(T)``, ``S(T)``, ``C_V(T)`` at fixed
 fields, and a transverse-field scan of ``F(Omega)``, ``m_s(Omega)``,
 ``Delta(Omega)``.
 

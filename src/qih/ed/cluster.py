@@ -11,7 +11,7 @@ Site indexing::
 
     index(c1, c2, sublattice) = 2 * (c1 * n2 + c2) + sublattice,   sublattice: A = 0, B = 1
 
-Bonds follow the three nearest-neighbour vectors of the article, Eqs. (50)-(52).
+Bonds follow the three nearest-neighbour vectors of :mod:`qih.lattice.honeycomb`.
 With ``r_B = r_A + delta_1`` inside a cell and ``a_1 = delta_1 - delta_2``,
 ``a_2 = delta_1 - delta_3``, site ``A(c1, c2)`` is bonded to::
 
@@ -24,10 +24,10 @@ least 2, otherwise the periodic wrap would make two of the three bonds of a
 site coincide.
 
 Every such torus is bipartite (translations connect same-sublattice sites), so
-the Néel pattern of the article fits on every cluster.  The staggered sign
+the two-sublattice Néel pattern fits on every cluster.  The staggered sign
 ``epsilon_i = +1`` on ``A`` and ``-1`` on ``B`` defines the Néel order
 parameter ``m_s = (1/N) sum_i epsilon_i sigma^z_i``, the finite-cluster analogue
-of article Eq. (19).
+of the saddle-point ``m_s``.
 """
 
 from __future__ import annotations

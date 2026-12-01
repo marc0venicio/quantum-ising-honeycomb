@@ -3,8 +3,7 @@
 Geometric convention (fixed once and for all)
 ---------------------------------------------
 
-The three nearest-neighbour vectors are taken **exactly** as in the article,
-Eqs. (50)-(52):
+The three nearest-neighbour vectors are fixed **exactly** as
 
 .. math::
 
@@ -32,15 +31,15 @@ Reciprocal basis, defined by ``b_i . a_j = 2 pi delta_ij``::
     b_1 = (2 pi / a) (-1/sqrt(3), 1/3)
     b_2 = (2 pi / a) ( 1/sqrt(3), 1/3)
 
-Structure factor (article Eq. (53))
------------------------------------
+Structure factor
+----------------
 
 .. math::
 
     \\gamma_{\\mathbf k} = \\sum_{\\ell=1}^{3} e^{i \\mathbf k \\cdot \\boldsymbol\\delta_\\ell},
 
-which satisfies :math:`|\\gamma_\\Gamma| = 3` (Eq. (54)) and
-:math:`|\\gamma_K| = |\\gamma_{K'}| = 0` (Eq. (55)).  With the convention above
+which satisfies :math:`|\\gamma_\\Gamma| = 3` and
+:math:`|\\gamma_K| = |\\gamma_{K'}| = 0`.  With the convention above
 one also finds :math:`|\\gamma_M| = 1`.
 
 Note on periodicity: the ``delta`` vectors are *not* lattice translations, so
@@ -49,7 +48,7 @@ under a reciprocal-lattice shift ``gamma`` picks up a global phase,
 \\gamma_{\\mathbf k}` (the three phases ``G . delta_l`` coincide modulo
 :math:`2\\pi`).  That phase is a basis-convention artefact; the **modulus**
 :math:`|\\gamma_{\\mathbf k}|` is strictly periodic, and only the modulus enters
-the spectrum of Eq. (56).
+the Gaussian dispersion omega_pm.
 
 Units
 -----
@@ -90,7 +89,7 @@ class HoneycombLattice:
     Parameters
     ----------
     lattice_constant:
-        Nearest-neighbour distance ``a`` (article Eqs. (50)-(52)).
+        Nearest-neighbour distance ``a``.
     """
 
     lattice_constant: float = 1.0
@@ -105,7 +104,7 @@ class HoneycombLattice:
 
     @property
     def coordination_number(self) -> int:
-        """``z = 3``, article Eq. (3)."""
+        """``z = 3``."""
         return 3
 
     @property
@@ -116,7 +115,7 @@ class HoneycombLattice:
     # -- real space ---------------------------------------------------------
 
     def nearest_neighbor_vectors(self) -> NDArray[np.float64]:
-        """The three vectors ``delta_1, delta_2, delta_3``, article Eqs. (50)-(52).
+        """The three vectors ``delta_1, delta_2, delta_3``.
 
         Returns
         -------
@@ -216,7 +215,7 @@ class HoneycombLattice:
     def structure_factor(
         self, kx: ArrayLike, ky: ArrayLike | None = None
     ) -> NDArray[np.complex128] | complex:
-        """Complex structure factor ``gamma_k``, article Eq. (53).
+        """Complex structure factor ``gamma_k``.
 
         Parameters
         ----------
@@ -259,9 +258,9 @@ class HoneycombLattice:
         return np.zeros(2, dtype=float)
 
     def k_point(self) -> NDArray[np.float64]:
-        """Corner ``K = (4 pi / (3 sqrt(3) a), 0)``, where ``gamma_K = 0`` (Eq. (55)).
+        """Corner ``K = (4 pi / (3 sqrt(3) a), 0)``, where ``gamma_K = 0``.
 
-        With the ``delta`` convention of Eqs. (50)-(52) the phases at this point
+        With the ``delta`` convention above the phases at this point
         are ``0, 2 pi/3, -2 pi/3`` and the three unit phasors sum to zero.
         """
         q = 4.0 * np.pi / (3.0 * _SQRT3 * self.lattice_constant)

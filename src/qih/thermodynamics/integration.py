@@ -1,13 +1,13 @@
 """Numerical integration over the Brillouin zone.
 
-Implements the thermodynamic-limit replacement of article Eq. (84),
+Implements the thermodynamic-limit replacement of the ``k`` sum,
 
 .. math::
 
     \\frac{1}{N_c}\\sum_{\\mathbf k} \\longrightarrow
     \\frac{1}{A_{\\rm BZ}} \\int_{\\rm BZ} d^2k,
 
-and the Brillouin-zone average notation of Eq. (101),
+and the Brillouin-zone average notation
 :math:`\\langle X\\rangle_{\\rm BZ} = A_{\\rm BZ}^{-1}\\int_{\\rm BZ} d^2k\\, X`.
 
 The discretisation is documented in :mod:`qih.lattice.brillouin`: a uniform
@@ -54,7 +54,7 @@ class IntegrationConfig:
             "grid_size": self.grid_size,
             "shifted": self.shifted,
             "scheme": "uniform Monkhorst-Pack grid over the b1/b2 parallelogram",
-            "reference": "article Eqs. (84) and (101)",
+            "reference": "Brillouin-zone integral replacing the k sum; Brillouin-zone average",
         }
 
 
@@ -107,7 +107,7 @@ class BrillouinZoneIntegrator:
 
     @property
     def brillouin_zone_area(self) -> float:
-        """``A_BZ``, the area appearing in Eqs. (84) and (101)."""
+        """``A_BZ``, the area appearing in the Brillouin-zone integral and average."""
         return self.lattice.brillouin_zone_area
 
     def sample(self) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -121,7 +121,7 @@ class BrillouinZoneIntegrator:
     # -- quadrature ---------------------------------------------------------
 
     def average(self, function: Integrand) -> float | NDArray[np.float64]:
-        """Brillouin-zone average, article Eq. (101).
+        """Brillouin-zone average.
 
         Parameters
         ----------
@@ -148,7 +148,7 @@ class BrillouinZoneIntegrator:
     def integrate(self, function: Integrand) -> float | NDArray[np.float64]:
         """Un-normalised integral ``int_BZ d^2k f(k) = A_BZ * <f>_BZ``.
 
-        Most thermodynamic expressions in the article (Eqs. (83), (87), (88))
+        Most thermodynamic expressions
         use the *average*; use :meth:`average` for those.
         """
         return self.brillouin_zone_area * self.average(function)

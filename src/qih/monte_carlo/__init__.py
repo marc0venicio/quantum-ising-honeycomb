@@ -1,4 +1,4 @@
-"""Quantum Monte Carlo (Suzuki–Trotter + Wolff) of article Eq. (1) at ``h = 0``.
+"""Quantum Monte Carlo (Suzuki–Trotter + Wolff) of the model Hamiltonian at ``h = 0``.
 
 Added after ``qih.ed`` as the second controlled numerical method of the
 framework (decision of 2026-10-25).  See ``README.md`` in this directory.

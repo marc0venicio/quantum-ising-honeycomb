@@ -51,7 +51,7 @@ def mark_critical_field(
     """Draw the vertical marker at ``Omega_c / J``.
 
     The value must be supplied by the caller (typically
-    ``scan.critical_field``, i.e. ``z J`` from article Eq. (30)); the plotting
+    ``scan.critical_field``, i.e. the semiclassical ``z J``); the plotting
     layer never hard-codes it (PRD Sec. 5.5).
     """
     ax.axvline(critical_field, color=color, linestyle="--", linewidth=1.2, zorder=0)

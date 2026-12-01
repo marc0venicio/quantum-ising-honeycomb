@@ -1,8 +1,7 @@
 """Plots of Quantum-Monte-Carlo scans next to ED and the saddle-point benchmarks.
 
 Consumes :class:`qih.monte_carlo.QMCScan` objects (one per cluster) and, when
-given, :class:`qih.ed.EDScan` objects and the closed forms of article
-Eqs. (120)-(121); performs no physics.
+given, :class:`qih.ed.EDScan` objects and the closed-form saddle-point benchmarks; performs no physics.
 """
 
 from __future__ import annotations
@@ -85,7 +84,7 @@ def plot_qmc_summary(
         ax.errorbar(scan.omega_over_J, scan.values["energy"] / scan.J, yerr=scan.errors["energy"] / scan.J,
                     color=color, marker="o", markersize=3, capsize=2, linestyle="none", label=_label(scan))
     ed_overlay(ax, "energy_per_site")
-    ax.plot(omega_grid, saddle_point_energy, color="k", linestyle="--", label=r"$\varepsilon_{\rm cl}$, Eq. (23)")
+    ax.plot(omega_grid, saddle_point_energy, color="k", linestyle="--", label=r"$\varepsilon_{\rm cl}$")
     mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
     ax.set_ylabel(r"$e / J$ (per site)")
@@ -97,7 +96,7 @@ def plot_qmc_summary(
         ax.errorbar(scan.omega_over_J, scan.m_staggered_rms, yerr=scan.m_staggered_rms_err,
                     color=color, marker="o", markersize=3, capsize=2, linestyle="none", label=_label(scan))
     ed_overlay(ax, "m_staggered_rms")
-    ax.plot(omega_grid, saddle_point_m_s, color="k", linestyle="--", label="saddle point, Eq. (120)")
+    ax.plot(omega_grid, saddle_point_m_s, color="k", linestyle="--", label="saddle point")
     mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
     ax.set_ylabel(r"$\sqrt{\langle m_s^2\rangle}$ (equal time)")
@@ -109,7 +108,7 @@ def plot_qmc_summary(
         ax.errorbar(scan.omega_over_J, scan.values["m_transverse"], yerr=scan.errors["m_transverse"],
                     color=color, marker="o", markersize=3, capsize=2, linestyle="none", label=_label(scan))
     ed_overlay(ax, "m_transverse")
-    ax.plot(omega_grid, saddle_point_m_x, color="k", linestyle="--", label="Eq. (121)")
+    ax.plot(omega_grid, saddle_point_m_x, color="k", linestyle="--", label="saddle point")
     mark_critical_field(ax, critical_field, label=r"$\Omega_c^{(0)}/J$")
     ax.set_xlabel(r"$\Omega / J$")
     ax.set_ylabel(r"$m_x$")

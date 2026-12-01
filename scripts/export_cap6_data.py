@@ -1,12 +1,12 @@
-"""Export the data tables used by Chapter 6 and Appendix D of the monograph (V2).
+"""Export the data tables of the monograph: comparison figures and QMC tables.
 
 Reads the JSON result tables in ``results/`` (exact diagonalization, quantum
 Monte Carlo, one-loop effective potential) and writes small CSV files to
-``monografia/v2/figuras/dados/``, which the pgfplots figures of Chapter 6 read
-directly, and the LaTeX tables of Appendix D (raw QMC statistics per point,
-Trotter extrapolations, 1/N fits) to ``monografia/v2/tabelas/``.  It also
+``monografia/v3/figuras/dados/``, which the pgfplots comparison figures read
+directly, and the LaTeX tables of the QMC appendix (raw QMC statistics per point,
+Trotter extrapolations, 1/N fits) to ``monografia/v3/tabelas/``.  It also
 prints, to stdout, the comparison tables (saddle point, Gaussian correction,
-ED, QMC) with the discrepancy measures defined in Sec. 6.1 of the monograph.
+ED, QMC) with the discrepancy measures defined in the monograph.
 
 The script uses only the Python standard library on purpose: the analytic
 curves above ``Omega = 3.4 J`` (the end of ``effective_potential_scan.json``)
@@ -28,8 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-OUT = ROOT / "monografia" / "v2" / "figuras" / "dados"
-TAB = ROOT / "monografia" / "v2" / "tabelas"
+OUT = ROOT / "monografia" / "v3" / "figuras" / "dados"
+TAB = ROOT / "monografia" / "v3" / "tabelas"
 
 J = 1.0
 Z = 3
@@ -334,7 +334,7 @@ def main() -> None:
         o += 0.005
     print(f"\none-loop m_x exceeds 1 from Omega = {o:.3f} J; m_x(3-) = {mx_one_loop(2.995):.3f}, m_x(3+) = {mx_one_loop(3.005):.3f}")
 
-    # absolute energies at the ED N = 24 grid (for the table of Sec. 6.2)
+    # absolute energies at the ED N = 24 grid (for the ED energy table)
     print("\nAbsolute energies on the N=24 grid: e_cl, e0_gauss, zero-point, ED18, ED24")
     d = ed[24]
     for o, e in zip(d["Omega_over_J"], d["energy_per_site"]):
@@ -346,7 +346,7 @@ def main() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Appendix D: LaTeX tables
+# QMC appendix: LaTeX tables
 # ---------------------------------------------------------------------------
 
 
@@ -471,7 +471,7 @@ def write_appendix_tables() -> None:
             shifts.append(pt(v0 - v1, 4))
         rows_a.append(" & ".join(cells[:7]))
         rows_b.append(" & ".join([cells[0]] + cells[7:10] + shifts))
-    note = "Fonte: elaborada pelo autor; \\texttt{monografia/v2/figuras/dados/qmc\\_L8\\_trotter.csv}."
+    note = "Fonte: elaborada pelo autor; \\texttt{monografia/v3/figuras/dados/qmc\\_L8\\_trotter.csv}."
     txt = _table(
         "Extrapolação em $\\dtau$ no tamanho $L = 8$ ($N = 128$, $\\beta J = 16$), energia e magnetização transversa: valores com "
         "$\\dtau = 0{,}1$ e $0{,}05$ e extrapolação a dois pontos $X(0) = X(0{,}05) + \\tfrac13[X(0{,}05) - X(0{,}1)]$",
@@ -501,9 +501,9 @@ def write_appendix_tables() -> None:
         "e magnetização \\emph{staggered} $\\ms = \\sqrt{a + \\delta}$, apresentada na fase ordenada ($\\Omega \\le 2J$), onde o ajuste é aceitável e $a > 0$",
         "tab:qmc-ms-ajuste", "cccccc",
         "$\\Omega/J$ & $a$ & $c$ & $\\chi^2/\\text{g.l.}$ & $\\delta$ & $\\ms$",
-        rows, "Fonte: elaborada pelo autor; \\texttt{monografia/v2/figuras/dados/qmc\\_ms\\_extrap.csv}.", size="\\footnotesize")
+        rows, "Fonte: elaborada pelo autor; \\texttt{monografia/v3/figuras/dados/qmc\\_ms\\_extrap.csv}.", size="\\footnotesize")
     (TAB / "qmc_ms_ajuste.tex").write_text(txt)
-    print(f"Appendix D tables written to {TAB}")
+    print(f"QMC appendix tables written to {TAB}")
 
 
 if __name__ == "__main__":
