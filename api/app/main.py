@@ -16,6 +16,7 @@ from importlib.metadata import PackageNotFoundError, version
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import services
 from .schemas import (
@@ -46,6 +47,20 @@ app = FastAPI(
     ),
     root_path=os.environ.get("QIH_API_ROOT_PATH", ""),
 )
+
+# Behind CloudFront the API is reachable only with the secret header that the
+# distribution adds to every origin request (QIH_ORIGIN_SECRET); a direct call
+# to the Lambda URL is refused.  Unset locally, so nothing changes there.
+_ORIGIN_SECRET = os.environ.get("QIH_ORIGIN_SECRET", "")
+
+
+@app.middleware("http")
+async def _require_origin_header(request, call_next):
+    if _ORIGIN_SECRET and request.url.path != "/api/health":
+        if request.headers.get("x-origin-verify") != _ORIGIN_SECRET:
+            return JSONResponse({"detail": "forbidden"}, status_code=403)
+    return await call_next(request)
+
 
 _origins = [o for o in os.environ.get("QIH_CORS_ORIGINS", "").split(",") if o]
 if _origins:

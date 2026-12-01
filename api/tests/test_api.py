@@ -90,3 +90,11 @@ def test_thermodynamics_fixed_saddle():
 )
 def test_validation(path, body):
     assert client.post(path, json=body).status_code == 422
+
+
+def test_origin_secret_header(monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "_ORIGIN_SECRET", "s3cret")
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/info").status_code == 403
+    assert client.get("/api/info", headers={"x-origin-verify": "s3cret"}).status_code == 200

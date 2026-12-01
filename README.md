@@ -150,6 +150,7 @@ quantum-ising-honeycomb/
 │   └── cli.py
 ├── api/                  HTTP API (FastAPI) around the framework, with its own tests
 ├── web/                  React frontend that calls the API (served by nginx)
+├── infra/aws/            CloudFormation + deploy/destroy scripts for AWS
 ├── tests/                pytest suite (the acceptance criterion)
 ├── notebooks/            01..05 reproducible experiments; 06 symbolic (SymPy) verification
 ├── scripts/              figure/table generation
@@ -227,6 +228,17 @@ docker build -f api/Dockerfile --target test -t qih-api:test . && docker run --r
 
 For frontend development, run the API container and then `npm install && npm run dev`
 inside `web/` (Vite on http://localhost:5173, `/api` forwarded to port 8000).
+
+`scripts/validate_api.py` checks a running API against the result tables in
+`results/` (thermodynamic curves, instability line, dispersion, order
+parameters); every quantity agrees to round-off.
+
+**AWS.** `infra/aws/` holds the CloudFormation templates and the scripts that
+put the same platform online: the site on S3 + CloudFront and the API on AWS
+Lambda (container image run by the Lambda Web Adapter) under `/api/*` of the
+same distribution. `infra/aws/deploy.sh` builds, pushes and deploys
+(`BUDGET_EMAIL=... ` adds a monthly cost alert); `infra/aws/destroy.sh` removes
+everything.
 
 ## 10. What is analytical and what is numerical
 
