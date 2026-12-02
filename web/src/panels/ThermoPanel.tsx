@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, Num, Thermodynamics } from "../api";
-import { fmt } from "../format";
 import { COLORS, Plot } from "../Plot";
+import { Tex, tfmt } from "../Tex";
 import { useApi } from "../useApi";
 
 const QUANTITIES: { key: keyof Thermodynamics; label: string; axis: string; color: string }[] = [
@@ -33,7 +33,7 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
         }}
       >
         <label>
-          <span>T<sub>máx</sub>/J</span>
+          <span><Tex>{"T_{\\text{máx}}/J"}</Tex></span>
           <input type="number" min={0.1} max={20} step={0.1} value={tMax} onChange={(e) => setTMax(+e.target.value)} />
         </label>
         <label>
@@ -41,7 +41,7 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
           <input type="number" min={10} max={300} step={10} value={points} onChange={(e) => setPoints(+e.target.value)} />
         </label>
         <label>
-          grade N (N² pontos k)
+          <span>grade <Tex>N</Tex> (<Tex>{"N^2"}</Tex> pontos <Tex>{"\\mathbf{k}"}</Tex>)</span>
           <input type="number" min={16} max={200} step={8} value={grid} onChange={(e) => setGrid(+e.target.value)} />
         </label>
         <button type="submit" disabled={loading}>{loading ? "Calculando…" : "Calcular curvas"}</button>
@@ -56,8 +56,8 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
       {data && (
         <>
           <p className="muted small">
-            Curvas para h = {fmt(data.parameters.h, 3)}J, Ω = {fmt(data.parameters.Omega, 3)}J; ponto de sela com
-            m<sub>s</sub> = {fmt(data.saddle.m_staggered)}, grade {data.grid_size}².
+            Curvas para <Tex>{`h = ${tfmt(data.parameters.h, 3)}J,\\ \\Omega = ${tfmt(data.parameters.Omega, 3)}J`}</Tex>; ponto de sela com{" "}
+            <Tex>{`m_s = ${tfmt(data.saddle.m_staggered)}`}</Tex>, grade <Tex>{`${data.grid_size}^2`}</Tex>.
           </p>
           <div className={loading ? "grid3 loading" : "grid3"}>
             {QUANTITIES.map((q) => (
@@ -81,9 +81,9 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
             ))}
           </div>
           <ul className="notes">
-            <li>O ponto de sela é resolvido em T = 0 e mantido fixo; a temperatura entra apenas pela ocupação de Bose dos modos gaussianos.</li>
-            <li>A energia de ponto zero fica fora de u, m, m_s, χ e χ_s; c_v não depende dela.</li>
-            <li>Neste esquema não há temperatura de Néel: m_s diminui com T mas não se anula.</li>
+            <li>O ponto de sela é resolvido em <Tex>T = 0</Tex> e mantido fixo; a temperatura entra apenas pela ocupação de Bose <Tex>{"n_B(\\omega) = 1/(e^{\\omega/k_BT} - 1)"}</Tex> dos modos gaussianos.</li>
+            <li>A energia de ponto zero fica fora de <Tex>{"u,\\ m,\\ m_s,\\ \\chi"}</Tex> e <Tex>{"\\chi_s"}</Tex>; <Tex>c_v</Tex> não depende dela.</li>
+            <li>Neste esquema não há temperatura de Néel: <Tex>m_s</Tex> diminui com <Tex>T</Tex> mas não se anula.</li>
           </ul>
         </>
       )}

@@ -1,6 +1,6 @@
 import { api } from "../api";
-import { fmt } from "../format";
 import { COLORS, Plot } from "../Plot";
+import { Tex, tfmt } from "../Tex";
 import { useApi } from "../useApi";
 
 export function PhaseDiagramPanel({ h, Omega }: { h: number; Omega: number }) {
@@ -41,9 +41,11 @@ export function PhaseDiagramPanel({ h, Omega }: { h: number; Omega: number }) {
       />
       <p className="caption">
         Linha de instabilidade da fase de Néel obtida do ponto de sela de duas sub-redes:
-        h<sub>c</sub> = zJc(1 + s²), Ω<sub>c</sub> = zJs³, com z = 3. Em h = 0 a transição está em
-        Ω<sub>c</sub> = {fmt(oc, 0)}J; a linha é reentrante, com máximo h<sub>c</sub> = {fmt(mx.h, 3)}J em
-        Ω = {fmt(mx.Omega, 3)}J. O × marca os campos escolhidos à esquerda.
+      </p>
+      <Tex display>{"h_c = zJc\\,(1 + s^2), \\qquad \\Omega_c = zJs^3, \\qquad z = 3."}</Tex>
+      <p className="caption">
+        Em <Tex>h = 0</Tex> a transição está em <Tex>{`\\Omega_c = ${tfmt(oc, 0)}J`}</Tex>; a linha é reentrante, com máximo{" "}
+        <Tex>{`h_c = ${tfmt(mx.h, 3)}J`}</Tex> em <Tex>{`\\Omega = ${tfmt(mx.Omega, 3)}J`}</Tex>. O × marca os campos escolhidos à esquerda.
       </p>
     </>
   );

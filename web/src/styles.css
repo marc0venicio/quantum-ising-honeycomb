@@ -114,3 +114,9 @@ section { padding-top: 14px; }
   .app { grid-template-columns: 1fr; grid-template-areas: "header" "aside" "main" "footer"; padding: 16px; }
   header h1 { font-size: 1.2rem; }
 }
+
+.tex-display { overflow-x: auto; overflow-y: hidden; margin: 6px 0; }
+header .tex-display { text-align: left; margin: 4px 0 2px; }
+header .tex-display .katex-display { margin: 0; text-align: left; }
+.caption + .tex-display { color: var(--muted); max-width: 78ch; }
+th .katex, td .katex, label .katex { font-size: 1.05em; }

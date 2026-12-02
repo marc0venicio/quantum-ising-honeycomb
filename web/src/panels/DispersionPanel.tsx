@@ -1,6 +1,7 @@
 import { api } from "../api";
 import { fmt } from "../format";
 import { COLORS, Plot } from "../Plot";
+import { Tex } from "../Tex";
 import { useApi } from "../useApi";
 
 export function DispersionPanel({ h, Omega }: { h: number; Omega: number }) {
@@ -31,16 +32,17 @@ export function DispersionPanel({ h, Omega }: { h: number; Omega: number }) {
       </div>
       <table className="kv">
         <tbody>
-          <tr><th>gap (mínimo de ω₋)</th><td>{fmt(data.gap)} J</td></tr>
+          <tr><th>gap <Tex>{"\\Delta = \\min_{\\mathbf{k}}\\omega_-(\\mathbf{k})"}</Tex></th><td>{fmt(data.gap)} <Tex>J</Tex></td></tr>
           {Object.entries(data.high_symmetry).filter(([k]) => k !== "K′").map(([k, v]) => (
-            <tr key={k}><th>ω₋, ω₊ em {k}</th><td>{fmt(v.omega_minus)}, {fmt(v.omega_plus)}</td></tr>
+            <tr key={k}><th><Tex>{`\\omega_-,\\ \\omega_+ \\text{ em } ${k === "Γ" ? "\\Gamma" : k}`}</Tex></th><td>{fmt(v.omega_minus)}, {fmt(v.omega_plus)}</td></tr>
           ))}
           <tr><th>modos estáveis</th><td>{data.stable ? "sim" : "não"}</td></tr>
         </tbody>
       </table>
       <p className="caption">
-        Ramos das flutuações gaussianas em torno do ponto de sela ao longo de Γ → K → M → Γ. Em h = 0 o gap é
-        2√(9J² − Ω²) e os dois ramos se tocam em K, na energia 6J.
+        Ramos das flutuações gaussianas em torno do ponto de sela ao longo de <Tex>{"\\Gamma \\to K \\to M \\to \\Gamma"}</Tex>.
+        Em <Tex>h = 0</Tex> o gap é <Tex>{"\\Delta = 2\\sqrt{9J^2 - \\Omega^2}"}</Tex> e os dois ramos se tocam em <Tex>K</Tex>, na
+        energia <Tex>6J</Tex>.
       </p>
     </>
   );

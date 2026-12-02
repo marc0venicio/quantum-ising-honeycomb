@@ -5,6 +5,7 @@ import { DispersionPanel } from "./panels/DispersionPanel";
 import { PhaseDiagramPanel } from "./panels/PhaseDiagramPanel";
 import { ScanPanel } from "./panels/ScanPanel";
 import { ThermoPanel } from "./panels/ThermoPanel";
+import { Tex } from "./Tex";
 import { useApi } from "./useApi";
 
 const TABS = [
@@ -41,17 +42,15 @@ export default function App() {
     <div className="app">
       <header>
         <h1>Ising quântico antiferromagnético na rede honeycomb</h1>
-        <p>
-          H = J Σ σ<sup>z</sup><sub>i</sub>σ<sup>z</sup><sub>j</sub> − h Σ σ<sup>z</sup><sub>i</sub> − Ω Σ σ<sup>x</sup><sub>i</sub>
-          <span className="sep">·</span> integral de trajetória em estados coerentes de spin: ponto de sela + flutuações gaussianas
-        </p>
+        <Tex display>{String.raw`\mathcal{H} = J\sum_{\langle i,j\rangle}\sigma^z_i\sigma^z_j \;-\; h\sum_i\sigma^z_i \;-\; \Omega\sum_i\sigma^x_i`}</Tex>
+        <p>Integral de trajetória em estados coerentes de spin: ponto de sela + flutuações gaussianas</p>
       </header>
 
       <aside>
         <h2>Parâmetros</h2>
-        <p className="muted small">Campos em unidades de J (J = 1, z = 3).</p>
-        <Field label={<>h/J <small>longitudinal</small></>} value={h} set={setH} max={4} />
-        <Field label={<>Ω/J <small>transverso</small></>} value={Omega} set={setOmega} max={4} />
+        <p className="muted small">Campos em unidades de <Tex>J</Tex> (<Tex>{"J = 1,\\ z = 3"}</Tex>).</p>
+        <Field label={<><Tex>h/J</Tex> <small>longitudinal</small></>} value={h} set={setH} max={4} />
+        <Field label={<><Tex>{"\\Omega/J"}</Tex> <small>transverso</small></>} value={Omega} set={setOmega} max={4} />
 
         <h2>Ponto de sela</h2>
         {sp.error && <p className="error">{sp.error}</p>}
@@ -60,12 +59,12 @@ export default function App() {
             <p className={`phase ${d.phase}`}>{d.phase === "neel" ? "Fase AF (Néel inclinado)" : "Fase P (uniforme)"}</p>
             <table className="kv">
               <tbody>
-                <tr><th>m<sub>s</sub></th><td>{fmt(d.m_staggered)}</td></tr>
-                <tr><th>m</th><td>{fmt(d.m_uniform)}</td></tr>
-                <tr><th>m<sup>x</sup></th><td>{fmt(d.m_transverse)}</td></tr>
-                <tr><th>θ<sub>A</sub>, θ<sub>B</sub> (rad)</th><td>{fmt(d.theta_A, 3)}, {fmt(d.theta_B, 3)}</td></tr>
-                <tr><th>energia por sítio</th><td>{fmt(d.energy_per_site)} J</td></tr>
-                <tr><th>gap</th><td>{fmt(d.gap)} J</td></tr>
+                <tr><th><Tex>m_s</Tex></th><td>{fmt(d.m_staggered)}</td></tr>
+                <tr><th><Tex>m</Tex></th><td>{fmt(d.m_uniform)}</td></tr>
+                <tr><th><Tex>m^x</Tex></th><td>{fmt(d.m_transverse)}</td></tr>
+                <tr><th><Tex>{"\\theta_A,\\ \\theta_B"}</Tex> (rad)</th><td>{fmt(d.theta_A, 3)}, {fmt(d.theta_B, 3)}</td></tr>
+                <tr><th>energia por sítio <Tex>{"E_0/N"}</Tex></th><td>{fmt(d.energy_per_site)} <Tex>J</Tex></td></tr>
+                <tr><th>gap <Tex>\Delta</Tex></th><td>{fmt(d.gap)} <Tex>J</Tex></td></tr>
                 <tr><th>estável</th><td>{d.stable && d.is_local_minimum ? "sim" : "não"}</td></tr>
               </tbody>
             </table>

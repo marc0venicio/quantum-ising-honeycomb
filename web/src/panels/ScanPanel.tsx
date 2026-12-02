@@ -1,5 +1,6 @@
 import { api } from "../api";
 import { COLORS, Plot } from "../Plot";
+import { Tex, tfmt } from "../Tex";
 import { useApi } from "../useApi";
 
 export function ScanPanel({ h, Omega }: { h: number; Omega: number }) {
@@ -26,8 +27,11 @@ export function ScanPanel({ h, Omega }: { h: number; Omega: number }) {
         />
       </div>
       <p className="caption">
-        Magnetizações do ponto de sela em função de Ω, para h = {h.toLocaleString("pt-BR")}J. Em h = 0,
-        m<sub>s</sub> = √(1 − (Ω/3J)²) e a transição é contínua em Ω<sub>c</sub> = 3J. A linha pontilhada marca o Ω escolhido.
+        Magnetizações do ponto de sela em função de <Tex>{"\\Omega"}</Tex>, para <Tex>{`h = ${tfmt(h, 2)}J`}</Tex>. Em <Tex>h = 0</Tex>,
+      </p>
+      <Tex display>{"m_s = \\sqrt{1 - \\left(\\frac{\\Omega}{3J}\\right)^{2}}"}</Tex>
+      <p className="caption">
+        e a transição é contínua em <Tex>{"\\Omega_c = 3J"}</Tex>. A linha pontilhada marca o <Tex>{"\\Omega"}</Tex> escolhido.
       </p>
     </>
   );
