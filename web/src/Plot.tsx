@@ -1,34 +1,12 @@
 import Plotly from "plotly.js-basic-dist-min";
 import createPlotlyComponent from "react-plotly.js/factory";
-import { useEffect, useState } from "react";
+import { INK, useTheme } from "./theme";
 
 const PlotlyComponent = createPlotlyComponent(Plotly);
 
-function useDark(): boolean {
-  const q = "(prefers-color-scheme: dark)";
-  const [dark, setDark] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia(q);
-    const on = (e: MediaQueryListEvent) => setDark(e.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return dark;
-}
-
-export const COLORS = {
-  red: "#b4232a",
-  blue: "#2b5fa8",
-  green: "#2f7d4f",
-  grey: "#7a7f87",
-};
-
-const COLORS_DARK: Record<string, string> = {
-  "#b4232a": "#f0706f",
-  "#2b5fa8": "#7aa7f0",
-  "#2f7d4f": "#6fcf97",
-  "#7a7f87": "#a3a8b0",
-};
+// Colours in traces, shapes and annotations are written as theme tokens
+// ("a", "b", "c", "neutral", "fillA") and resolved here for the current theme.
+export const C = { a: "a", b: "b", c: "c", neutral: "neutral", fillA: "fillA" } as const;
 
 interface Props {
   data: any[];
@@ -36,27 +14,33 @@ interface Props {
   height?: number;
 }
 
+const FONT = '"IBM Plex Sans", system-ui, sans-serif';
+const MONO = '"JetBrains Mono Variable", ui-monospace, monospace';
+
 // Thin wrapper: shared typography, Brazilian decimal separator, light/dark
-// theme, responsive width.  Colours in traces are remapped for dark mode.
+// theme, responsive width.
 export function Plot({ data, layout = {}, height = 380 }: Props) {
-  const dark = useDark();
-  const fg = dark ? "#d9dce1" : "#1f2328";
-  const grid = dark ? "#33373d" : "#e6e8eb";
-  const map = (c: unknown) => (dark && typeof c === "string" ? COLORS_DARK[c] ?? c : c);
+  const { resolved } = useTheme();
+  const ink = INK[resolved] as Record<string, string>;
+  const map = (c: unknown) => (typeof c === "string" && Object.prototype.hasOwnProperty.call(ink, c) ? ink[c] : c);
   const themed = data.map((t) => {
     const out = { ...t };
     if (t.line) out.line = { ...t.line, color: map(t.line.color) };
-    if (t.marker) out.marker = { ...t.marker, color: map(t.marker.color) };
-    if (t.fillcolor && dark) out.fillcolor = "rgba(240,112,111,0.12)";
+    if (t.marker) out.marker = { ...t.marker, color: map(t.marker.color), ...(t.marker.line ? { line: { ...t.marker.line, color: t.marker.line.color === "surface" ? ink.surface : map(t.marker.line.color) } } : {}) };
+    if (t.fillcolor) out.fillcolor = map(t.fillcolor);
     return out;
   });
   const axis = (a: Record<string, any> = {}) => ({
-    gridcolor: grid,
-    zerolinecolor: grid,
-    linecolor: fg,
+    gridcolor: ink.grid,
+    zerolinecolor: ink.grid,
+    linecolor: ink.axis,
+    tickcolor: ink.axis,
+    tickfont: { family: MONO, size: 11.5 },
     mirror: true,
     ticks: "outside",
+    ticklen: 4,
     ...a,
+    title: { standoff: 10, ...(a.title ?? {}), font: { size: 12.5, ...(a.title?.font ?? {}) } },
   });
   return (
     <PlotlyComponent
@@ -67,16 +51,17 @@ export function Plot({ data, layout = {}, height = 380 }: Props) {
         margin: { l: 64, r: 16, t: layout.title ? 36 : 12, b: 52 },
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)",
-        font: { family: "Inter, system-ui, sans-serif", size: 13, color: fg },
+        font: { family: FONT, size: 13, color: ink.text },
+        hoverlabel: { font: { family: MONO, size: 12 }, bordercolor: ink.axis },
         separators: ",.",
         legend: { orientation: "h", y: -0.22, x: 0 },
         ...layout,
         xaxis: axis(layout.xaxis),
         yaxis: axis(layout.yaxis),
-        annotations: (layout.annotations ?? []).map((a: any) => ({ ...a, font: { ...(a.font ?? {}), color: map(a.font?.color) ?? fg } })),
-        shapes: (layout.shapes ?? []).map((s: any) => ({ ...s, line: { ...(s.line ?? {}), color: map(s.line?.color) ?? fg } })),
+        annotations: (layout.annotations ?? []).map((a: any) => ({ ...a, arrowcolor: map(a.arrowcolor), font: { ...(a.font ?? {}), color: map(a.font?.color) ?? ink.text } })),
+        shapes: (layout.shapes ?? []).map((s: any) => ({ ...s, line: { ...(s.line ?? {}), color: map(s.line?.color) ?? ink.text } })),
       }}
-      config={{ displaylogo: false, responsive: true, toImageButtonOptions: { format: "svg" } }}
+      config={{ displaylogo: false, responsive: true, toImageButtonOptions: { format: "svg" }, modeBarButtonsToRemove: ["select2d", "lasso2d"] }}
       onError={(e: unknown) => console.error("plotly", e)}
       useResizeHandler
       style={{ width: "100%" }}

@@ -4,8 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Ising quântico antiferromagnético na rede honeycomb: ponto de sela, diagrama de fases, dispersão e termodinâmica." />
+    <meta name="theme-color" content="#f3eee3" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Ising quântico honeycomb</title>
+    <script>
+      // Theme before first paint (same rule as src/theme.tsx): stored choice, else the system's.
+      (function () {
+        var p = "system";
+        try { p = localStorage.getItem("qih-theme") || "system"; } catch (e) {}
+        var dark = p === "dark" || (p !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

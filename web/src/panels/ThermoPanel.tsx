@@ -1,16 +1,29 @@
 import { useState } from "react";
 import { api, Num, Thermodynamics } from "../api";
-import { COLORS, Plot } from "../Plot";
+import { CsvButton, fnum } from "../csv";
+import { C, Plot } from "../Plot";
 import { Tex, tfmt } from "../Tex";
+import { Panel, Status } from "../ui";
 import { useApi } from "../useApi";
 
 const QUANTITIES: { key: keyof Thermodynamics; label: string; axis: string; color: string }[] = [
-  { key: "m_s", label: "Magnetização alternada", axis: "m<sub>s</sub>", color: COLORS.red },
-  { key: "m", label: "Magnetização uniforme", axis: "m", color: COLORS.blue },
-  { key: "chi_s", label: "Susceptibilidade alternada", axis: "χ<sub>s</sub>J", color: COLORS.red },
-  { key: "chi", label: "Susceptibilidade uniforme", axis: "χJ", color: COLORS.blue },
-  { key: "u", label: "Energia interna", axis: "u/J", color: COLORS.green },
-  { key: "c_v", label: "Calor específico", axis: "c<sub>v</sub>/k<sub>B</sub>", color: COLORS.green },
+  { key: "m_s", label: "Magnetização alternada", axis: "m<sub>s</sub>", color: C.a },
+  { key: "m", label: "Magnetização uniforme", axis: "m", color: C.b },
+  { key: "chi_s", label: "Susceptibilidade alternada", axis: "χ<sub>s</sub>J", color: C.a },
+  { key: "chi", label: "Susceptibilidade uniforme", axis: "χJ", color: C.b },
+  { key: "u", label: "Energia interna", axis: "u/J", color: C.c },
+  { key: "c_v", label: "Calor específico", axis: "c<sub>v</sub>/k<sub>B</sub>", color: C.c },
+];
+
+const EXPORT: [keyof Thermodynamics, string][] = [
+  ["m_s", "m_staggered"],
+  ["m", "m_uniform"],
+  ["chi_s", "chi_staggered_times_J"],
+  ["chi", "chi_uniform_times_J"],
+  ["u", "u_over_J"],
+  ["c_v", "c_v_over_kB"],
+  ["S", "S_over_kB"],
+  ["f", "f_over_J"],
 ];
 
 export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
@@ -23,8 +36,23 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
   const { data, error, loading } = useApi(request, (s) => api.thermodynamics(JSON.parse(request!), s), 0);
   const stale = data && request !== key;
 
+  const csv = (
+    <CsvButton
+      disabled={!data}
+      filename={data ? `qih_termodinamica_h${fnum(data.parameters.h)}_Omega${fnum(data.parameters.Omega)}_N${data.grid_size}.csv` : ""}
+      columns={() =>
+        data
+          ? [
+              { header: "kBT_over_J", values: data.T },
+              ...EXPORT.map(([key, header]) => ({ header, values: data[key] as Num[] })),
+            ]
+          : []
+      }
+    />
+  );
+
   return (
-    <>
+    <Panel index="4" title="Termodinâmica das flutuações gaussianas" actions={csv}>
       <form
         className="toolbar"
         onSubmit={(e) => {
@@ -44,14 +72,17 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
           <span>grade <Tex>N</Tex> (<Tex>{"N^2"}</Tex> pontos <Tex>{"\\mathbf{k}"}</Tex>)</span>
           <input type="number" min={16} max={200} step={8} value={grid} onChange={(e) => setGrid(+e.target.value)} />
         </label>
-        <button type="submit" disabled={loading}>{loading ? "Calculando…" : "Calcular curvas"}</button>
-        {stale && !loading && <span className="muted">os parâmetros mudaram; recalcule</span>}
+        <button type="submit" className="btn-primary" disabled={loading}>
+          {loading && <span className="spinner" aria-hidden="true" />}
+          {loading ? "Calculando…" : "Calcular curvas"}
+        </button>
+        {stale && !loading && <span className="stale">os parâmetros mudaram — recalcule</span>}
       </form>
       {error && <p className="error">{error}</p>}
       {!data && !loading && !error && (
-        <p className="muted">
-          Escolha h e Ω à esquerda e clique em <b>Calcular curvas</b>. O cálculo leva alguns segundos.
-        </p>
+        <Status>
+          Escolha <Tex>h</Tex> e <Tex>{"\\Omega"}</Tex> no painel de parâmetros e clique em <b>Calcular curvas</b>. O cálculo leva alguns segundos.
+        </Status>
       )}
       {data && (
         <>
@@ -62,12 +93,12 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
           <div className={loading ? "grid3 loading" : "grid3"}>
             {QUANTITIES.map((q) => (
               <figure key={q.key} className="card">
-                <figcaption>{q.label}</figcaption>
+                <figcaption><span className={`dot s-${q.color}`} aria-hidden="true" />{q.label}</figcaption>
                 <Plot
                   height={260}
                   data={[{
                     x: data.T, y: data[q.key] as Num[], type: "scatter", mode: "lines",
-                    line: { color: q.color, width: 2.2 },
+                    line: { color: q.color, width: 2 },
                     hovertemplate: `k<sub>B</sub>T/J = %{x:.3f}<br>${q.axis} = %{y:.5f}<extra></extra>`,
                   }]}
                   layout={{
@@ -87,6 +118,6 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
           </ul>
         </>
       )}
-    </>
+    </Panel>
   );
 }
