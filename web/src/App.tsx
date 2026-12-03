@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from "react";
 import { api, type SaddlePoint } from "./api";
 import { CsvButton, fnum, type Cell } from "./csv";
 import { fmt } from "./format";
@@ -11,11 +11,15 @@ import { ThemeSwitch } from "./theme";
 import { Lattice, Mark } from "./ui";
 import { useApi } from "./useApi";
 
+// three.js is only downloaded when the 3D tab is opened.
+const Lattice3DPanel = lazy(() => import("./panels/Lattice3DPanel").then((m) => ({ default: m.Lattice3DPanel })));
+
 const TABS = [
   { id: "diagram", label: "Diagrama de fases" },
   { id: "scan", label: "Magnetizações × Ω" },
   { id: "dispersion", label: "Dispersão" },
   { id: "thermo", label: "Termodinâmica" },
+  { id: "lattice3d", label: "Animação 3D" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -66,7 +70,10 @@ export default function App() {
   const [h, setH] = useState(0);
   const [Omega, setOmega] = useState(1);
   const [tab, setTab] = useState<Tab>("diagram");
-  const sp = useApi(`sp:${h}:${Omega}`, (s) => api.saddlePoint({ J: 1, h, Omega }, s), 150);
+  // While the 3D tab animates the fields, the saddle point is not requested
+  // frame by frame: only the final fields are computed.
+  const [animating, setAnimating] = useState(false);
+  const sp = useApi(animating ? null : `sp:${h}:${Omega}`, (s) => api.saddlePoint({ J: 1, h, Omega }, s), 150);
   const d = sp.data;
 
   return (
@@ -156,6 +163,11 @@ export default function App() {
             {tab === "scan" && <ScanPanel h={h} Omega={Omega} />}
             {tab === "dispersion" && <DispersionPanel h={h} Omega={Omega} />}
             {tab === "thermo" && <ThermoPanel h={h} Omega={Omega} />}
+            {tab === "lattice3d" && (
+              <Suspense fallback={<p className="status"><span className="spinner" aria-hidden="true" />Carregando a cena 3D…</p>}>
+                <Lattice3DPanel h={h} Omega={Omega} setH={setH} setOmega={setOmega} saddle={d} onAnimating={setAnimating} />
+              </Suspense>
+            )}
           </section>
         </main>
       </div>
