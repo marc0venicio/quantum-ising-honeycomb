@@ -14,12 +14,15 @@ import { useApi } from "./useApi";
 // three.js is only downloaded when the 3D tab is opened.
 const Lattice3DPanel = lazy(() => import("./panels/Lattice3DPanel").then((m) => ({ default: m.Lattice3DPanel })));
 
+
+// Tabs marked `appendix` are complementary material: they are not part of the
+// results of the monograph.
 const TABS = [
   { id: "diagram", label: "Diagrama de fases" },
   { id: "scan", label: "Magnetizações × Ω" },
   { id: "dispersion", label: "Dispersão" },
-  { id: "thermo", label: "Termodinâmica" },
   { id: "lattice3d", label: "Animação 3D" },
+  { id: "thermo", label: "Apêndice", title: "Material complementar: termodinâmica em temperatura finita", appendix: true },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -152,8 +155,8 @@ export default function App() {
         <main>
           <nav role="tablist" aria-label="Resultados">
             {TABS.map((t, i) => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "active" : ""} onClick={() => setTab(t.id)}>
-                <span className="num">{String(i + 1).padStart(2, "0")}</span>
+              <button key={t.id} role="tab" aria-selected={tab === t.id} title={"title" in t ? t.title : undefined} className={[tab === t.id && "active", "appendix" in t && "appendix"].filter(Boolean).join(" ")} onClick={() => setTab(t.id)}>
+                <span className="num">{"appendix" in t ? "A" : String(i + 1).padStart(2, "0")}</span>
                 {t.label}
               </button>
             ))}

@@ -52,7 +52,11 @@ export function ThermoPanel({ h, Omega }: { h: number; Omega: number }) {
   );
 
   return (
-    <Panel index="4" title="Termodinâmica das flutuações gaussianas" actions={csv}>
+    <Panel index="A.1" title="Apêndice: termodinâmica das flutuações gaussianas" actions={csv}>
+      <p className="appendix-note">
+        Material complementar: a monografia trata só o estado fundamental, <Tex>T = 0</Tex>. Estas curvas estendem o mesmo cálculo gaussiano a
+        temperatura finita e valem em baixa temperatura, abaixo da escala do gap.
+      </p>
       <form
         className="toolbar"
         onSubmit={(e) => {

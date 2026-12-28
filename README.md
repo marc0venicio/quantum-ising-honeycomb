@@ -217,7 +217,8 @@ its first cell; no result depends on hidden global state (PRD Sec. 11.3).
 The framework can be used from the browser. `api/` wraps it in a FastAPI
 service (saddle point, phase diagram, transverse-field scan, Gaussian dispersion
 and fixed-saddle thermodynamics; quantum Monte Carlo is not exposed) and `web/`
-is a React app that plots the results.
+is a React app that plots the results. The thermodynamic
+curves are kept in an appendix tab.
 
 ```bash
 docker compose up -d --build api web

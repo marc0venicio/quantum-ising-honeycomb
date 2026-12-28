@@ -169,7 +169,7 @@ export function Lattice3DPanel({
   );
 
   return (
-    <Panel index="5" title="O campo transverso na rede honeycomb" actions={actions}>
+    <Panel index="4" title="O campo transverso na rede honeycomb" actions={actions}>
       <div className="stage">
         <div ref={host} className="stage-canvas" aria-label="Animação 3D: spins da rede honeycomb no ponto de sela" role="img" />
         {failed && <p className="error stage-msg">Este navegador não conseguiu iniciar o WebGL.</p>}
