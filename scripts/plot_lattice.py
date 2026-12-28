@@ -32,13 +32,13 @@ from qih.visualization.style import scientific_style  # noqa: E402
 COLOR_A, COLOR_B, INK = "#c4501c", "#00808a", "0.15"
 
 
-def arrow(ax, start, vector, color, label, offset, width=1.8, at=1.0):
+def arrow(ax, start, vector, color, label, offset, width=1.8, at=1.0, scale=1.0):
     """Arrow ``start -> start + vector`` with its label at fraction ``at``."""
     start, vector = np.asarray(start), np.asarray(vector)
     ax.annotate("", xy=start + vector, xytext=start, zorder=6,
-                arrowprops={"arrowstyle": "-|>", "color": color, "linewidth": width,
-                            "shrinkA": 0, "shrinkB": 0, "mutation_scale": 13})
-    ax.text(*(start + at * vector + np.asarray(offset)), label, color=color, fontsize=13,
+                arrowprops={"arrowstyle": "-|>", "color": color, "linewidth": width * scale,
+                            "shrinkA": 0, "shrinkB": 0, "mutation_scale": 13 * scale})
+    ax.text(*(start + at * vector + np.asarray(offset)), label, color=color, fontsize=max(13 * scale, 10),
             ha="center", va="center", zorder=7,
             bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.6, "alpha": 0.85})
 
@@ -63,18 +63,18 @@ def frame(ax, half_x, half_y):
     ax.axis("off")
 
 
-def lattice_figure(lattice):
-    fig, axes = plt.subplots(1, 2, figsize=(10.2, 5.2))
+def lattice_figure(lattice, figsize=(10.2, 5.2), scale=1.0):
+    fig, axes = plt.subplots(1, 2, figsize=figsize)
     half_x, half_y = 3.7, 3.7
     a_sites, b_sites, bonds = patch(lattice, half_x, half_y)
     for ax in axes:
         for p, q in bonds:
-            ax.plot(*zip(p, q), color="0.68", linewidth=1.6, zorder=1)
+            ax.plot(*zip(p, q), color="0.68", linewidth=1.6 * scale, zorder=1)
         frame(ax, half_x + 0.35, half_y + 0.35)
 
     ax = axes[0]
-    ax.scatter(*a_sites.T, s=95, color=COLOR_A, zorder=4, label="sub-rede $A$")
-    ax.scatter(*b_sites.T, s=95, facecolor="white", edgecolor=COLOR_B, linewidth=2.2, zorder=4, label="sub-rede $B$")
+    ax.scatter(*a_sites.T, s=95 * scale**2, color=COLOR_A, zorder=4, label="sub-rede $A$")
+    ax.scatter(*b_sites.T, s=95 * scale**2, facecolor="white", edgecolor=COLOR_B, linewidth=2.2 * scale, zorder=4, label="sub-rede $B$")
     a1, a2 = lattice.primitive_vectors()
     delta = lattice.nearest_neighbor_vectors()
     s3 = np.sqrt(3.0)
@@ -84,54 +84,55 @@ def lattice_figure(lattice):
     cell = np.array([o, o + a1, o + a1 + a2, o + a2])
     ax.fill(*cell.T, color="#7048d0", alpha=0.12, zorder=0)
     ax.plot(*np.vstack([cell, cell[:1]]).T, color="#7048d0", linewidth=1.0, linestyle="--", zorder=2)
-    arrow(ax, o, a1, "#7048d0", r"$\mathbf{a}_1$", (-0.36, -0.1), at=0.62)
-    arrow(ax, o, a2, "#7048d0", r"$\mathbf{a}_2$", (0.36, -0.1), at=0.62)
+    arrow(ax, o, a1, "#7048d0", r"$\mathbf{a}_1$", (-0.36, -0.1), at=0.62, scale=scale)
+    arrow(ax, o, a2, "#7048d0", r"$\mathbf{a}_2$", (0.36, -0.1), at=0.62, scale=scale)
     # nearest-neighbour vectors from another A site
     r = np.array([s3, 1.0])
     assert np.min(np.linalg.norm(a_sites - r, axis=1)) < 1e-9
     for d, name, off in zip(delta, "123", [(0.36, 0.0), (0.12, 0.34), (-0.12, 0.34)]):
-        arrow(ax, r, d, INK, rf"$\boldsymbol{{\delta}}_{name}$", off, at=0.5)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.01), ncol=2, fontsize=11, handletextpad=0.2)
-    ax.set_title("(a)", fontsize=13)
+        arrow(ax, r, d, INK, rf"$\boldsymbol{{\delta}}_{name}$", off, at=0.5, scale=scale)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.01), ncol=2, fontsize=max(11 * scale, 10), handletextpad=0.2)
+    ax.set_title("(a)", fontsize=max(13 * scale, 10))
 
     ax = axes[1]
     for sites, color, sign in ((a_sites, COLOR_A, 1), (b_sites, COLOR_B, -1)):
-        ax.scatter(*sites.T, s=22, color=color, zorder=3)
+        ax.scatter(*sites.T, s=22 * scale**2, color=color, zorder=3)
         ax.quiver(sites[:, 0], sites[:, 1], 0 * sites[:, 0], np.full(len(sites), 0.72 * sign), color=color, pivot="mid",
                   angles="xy", scale_units="xy", scale=1, width=0.0115, headwidth=3.8, headlength=4.2, headaxislength=3.9,
                   zorder=5)
-    ax.set_title("(b)", fontsize=13)
-    ax.text(0.5, -0.045, r"$A$: $\sigma^z = +1$", color=COLOR_A, transform=ax.transAxes, ha="right", va="center", fontsize=11.5)
-    ax.text(0.54, -0.045, r"$B$: $\sigma^z = -1$", color=COLOR_B, transform=ax.transAxes, ha="left", va="center", fontsize=11.5)
-    fig.subplots_adjust(wspace=0.04)
+    ax.set_title("(b)", fontsize=max(13 * scale, 10))
+    ax.text(0.5, -0.045, r"$A$: $\sigma^z = +1$", color=COLOR_A, transform=ax.transAxes, ha="right", va="center", fontsize=max(11.5 * scale, 10))
+    ax.text(0.54, -0.045, r"$B$: $\sigma^z = -1$", color=COLOR_B, transform=ax.transAxes, ha="left", va="center", fontsize=max(11.5 * scale, 10))
+    fig.subplots_adjust(left=0.0, right=1.0, top=0.93, bottom=0.09, wspace=0.04)
     return fig
 
 
-def zone_figure(lattice):
-    fig, ax = plt.subplots(figsize=(5.8, 5.4))
+def zone_figure(lattice, figsize=(5.8, 5.4), scale=1.0):
+    fig, ax = plt.subplots(figsize=figsize)
     b1, b2 = lattice.reciprocal_vectors()
     corners = lattice.brillouin_zone_corners()
     points = lattice.high_symmetry_points()
     grid = np.array([i * b1 + j * b2 for i in range(-3, 4) for j in range(-3, 4)])
     half_x, half_y = 4.7, 4.6
     grid = grid[(np.abs(grid[:, 0]) < half_x) & (np.abs(grid[:, 1]) < half_y)]
-    ax.scatter(*grid.T, s=26, color="0.6", zorder=2)
+    ax.scatter(*grid.T, s=26 * scale**2, color="0.6", zorder=2)
     closed = np.vstack([corners, corners[:1]])
     ax.fill(*corners.T, color="#7048d0", alpha=0.10, zorder=0)
-    ax.plot(*closed.T, color=INK, linewidth=1.8, zorder=3)
-    arrow(ax, (0, 0), b1, "#7048d0", r"$\mathbf{b}_1$", (-0.1, 0.38))
-    arrow(ax, (0, 0), b2, "#7048d0", r"$\mathbf{b}_2$", (0.1, 0.38))
+    ax.plot(*closed.T, color=INK, linewidth=1.8 * scale, zorder=3)
+    arrow(ax, (0, 0), b1, "#7048d0", r"$\mathbf{b}_1$", (-0.1, 0.38), scale=scale)
+    arrow(ax, (0, 0), b2, "#7048d0", r"$\mathbf{b}_2$", (0.1, 0.38), scale=scale)
     path = np.array([points["Gamma"], points["K"], points["M"], points["Gamma"]])
-    ax.plot(*path.T, color=COLOR_A, linewidth=2.6, zorder=6.5)
+    ax.plot(*path.T, color=COLOR_A, linewidth=2.6 * scale, zorder=6.5)
     for name, label, off in (("Gamma", r"$\Gamma$", (-0.05, -0.36)), ("K", "$K$", (0.34, -0.12)),
                              ("Kprime", "$K'$", (-0.38, -0.12)), ("M", "$M$", (0.42, -0.02))):
-        ax.scatter(*points[name], s=52, color=COLOR_A if name != "Kprime" else COLOR_B, zorder=7)
-        ax.text(*(points[name] + np.array(off)), label, fontsize=14, ha="center", va="center", zorder=8)
+        ax.scatter(*points[name], s=52 * scale**2, color=COLOR_A if name != "Kprime" else COLOR_B, zorder=7)
+        ax.text(*(points[name] + np.array(off)), label, fontsize=max(14 * scale, 10), ha="center", va="center", zorder=8)
     # axes directions
     o = np.array([-4.3, -4.2])
     for d, label, off in (((0.9, 0.0), "$k_x$", (0.3, 0.0)), ((0.0, 0.9), "$k_y$", (0.0, 0.28))):
-        arrow(ax, o, d, "0.4", label, off, width=1.2)
+        arrow(ax, o, d, "0.4", label, off, width=1.2, scale=scale)
     frame(ax, half_x, half_y)
+    fig.subplots_adjust(left=0.0, right=1.0, top=1.0, bottom=0.0)
     return fig
 
 
