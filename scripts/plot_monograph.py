@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Every figure of the monograph, in Portuguese and at its printed size.
 
-Nothing is recomputed except the closed-form instability line: the curves are
-read from the tables that the other scripts wrote to ``results/``.  The figures
+Nothing is recomputed except two closed forms, the instability line and the gap:
+the other curves are read from the tables that ``plot_phase_transition.py``,
+``plot_dispersion.py`` and ``plot_effective_potential.py`` wrote to ``results/``.  The figures
 have no title of their own (ABNT NBR 14724: the title goes above the figure, in
 the text), use the decimal comma and, with ``--font-dir``, the text font of the
 monograph.
@@ -33,6 +34,7 @@ from matplotlib.ticker import FuncFormatter  # noqa: E402
 from plot_lattice import lattice_figure, zone_figure  # noqa: E402
 from qih.lattice import HoneycombLattice  # noqa: E402
 from qih.saddle_point import instability_line  # noqa: E402
+from qih.spin_wave import excitation_gap  # noqa: E402
 
 COMMA = FuncFormatter(lambda x, _: f"{x:.10g}".replace(".", ",").replace("-", "\N{MINUS SIGN}"))
 
@@ -111,6 +113,22 @@ def bands(results):
     return fig
 
 
+def gap(_results):
+    om = np.linspace(0.0, 4.5, 901)
+    values = np.array([excitation_gap(J=1.0, Omega=float(x)) for x in om])
+    fig, ax = plt.subplots(figsize=(5.2, 3.2), layout="constrained")
+    ax.axvspan(0.0, 3.0, color="tab:red", alpha=0.10, linewidth=0)
+    ax.plot(om, values, color="tab:red", linewidth=2.0)
+    ax.axvline(3.0, color="0.35", linestyle="--", linewidth=1.0)
+    ax.text(1.3, 1.3, "AF\n(Néel inclinado)", ha="center", color="tab:red")
+    ax.text(3.95, 1.3, "P\n(polarizada)", ha="center")
+    ax.annotate("", xy=(0.4, 6.75), xytext=(4.1, 6.75), arrowprops={"arrowstyle": "->", "color": "0.3"})
+    ax.text(1.65, 6.9, "sentido da varredura no recozimento", ha="center", va="bottom", fontsize=9, color="0.25")
+    ax.set(xlabel=r"campo transverso $\Omega/J$", ylabel=r"gap $\Delta/J$", xlim=(0, 4.5), ylim=(0, 7.6))
+    commas(ax)
+    return fig
+
+
 def effective_potential(results):
     d, c = read(results, "effective_potential_scan"), read(results, "effective_potential_curves")
     om = d["Omega_over_J"]
@@ -185,6 +203,7 @@ def main(argv: list[str] | None = None) -> int:
         "zona_brillouin": lambda _: zone_figure(lattice, figsize=(3.6, 3.4), scale=0.75),
         "diagrama_fases": phase_diagram,
         "dispersao": bands,
+        "gap": gap,
         "potencial_efetivo": effective_potential,
         "erro_sela": saddle_error,
     }
